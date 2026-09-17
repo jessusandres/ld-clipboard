@@ -1,0 +1,18 @@
+# Generated build products
+/.build/
+/.swift-build/
+/.xcode-build/
+/build/
+/DerivedData/
+/output/
+/output-root-stale/
+
+# macOS and IDE-local files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+*.xcuserstate
+xcuserdata/
+.vscode/

@@ -1,0 +1,110 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000101 /* ClipboardAppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* ClipboardAppModel.swift */; };
+		A10000000000000000000102 /* LDClipboardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* LDClipboardApp.swift */; };
+		A10000000000000000000103 /* ClipboardEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* ClipboardEntry.swift */; };
+		A10000000000000000000104 /* ClipboardCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* ClipboardCapture.swift */; };
+		A10000000000000000000105 /* ClipboardMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* ClipboardMonitor.swift */; };
+		A10000000000000000000106 /* HistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* HistoryStore.swift */; };
+		A10000000000000000000107 /* ClipboardHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* ClipboardHistoryView.swift */; };
+		A10000000000000000000108 /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* MenuBarPopoverView.swift */; };
+		A10000000000000000000109 /* ClipboardTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* ClipboardTheme.swift */; };
+		A10000000000000000000114 /* ClipboardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000060 /* ClipboardSettings.swift */; };
+		A10000000000000000000115 /* QuickPasteServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000061 /* QuickPasteServices.swift */; };
+		A10000000000000000000116 /* QuickPastePanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000062 /* QuickPastePanelView.swift */; };
+		A10000000000000000000117 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000063 /* SettingsView.swift */; };
+		A10000000000000000000118 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000064 /* AppIcon.icns */; };
+		A10000000000000000000119 /* AppPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000065 /* AppPresentation.swift */; };
+		A10000000000000000000110 /* ClipboardCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000020 /* ClipboardCaptureTests.swift */; };
+		A10000000000000000000111 /* ClipboardHistoryFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* ClipboardHistoryFilterTests.swift */; };
+		A10000000000000000000112 /* HistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000022 /* HistoryStoreTests.swift */; };
+		A10000000000000000000113 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000030 /* XCTest.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* ClipboardAppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardAppModel.swift; sourceTree = "<group>"; };
+		A10000000000000000000002 /* LDClipboardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LDClipboardApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000003 /* ClipboardEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardEntry.swift; sourceTree = "<group>"; };
+		A10000000000000000000004 /* ClipboardCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCapture.swift; sourceTree = "<group>"; };
+		A10000000000000000000005 /* ClipboardMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardMonitor.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* HistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStore.swift; sourceTree = "<group>"; };
+		A10000000000000000000007 /* ClipboardHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHistoryView.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
+		A10000000000000000000009 /* ClipboardTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardTheme.swift; sourceTree = "<group>"; };
+		A10000000000000000000060 /* ClipboardSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardSettings.swift; sourceTree = "<group>"; };
+		A10000000000000000000061 /* QuickPasteServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPasteServices.swift; sourceTree = "<group>"; };
+		A10000000000000000000062 /* QuickPastePanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPastePanelView.swift; sourceTree = "<group>"; };
+		A10000000000000000000063 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A10000000000000000000064 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		A10000000000000000000065 /* AppPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresentation.swift; sourceTree = "<group>"; };
+		A10000000000000000000020 /* ClipboardCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCaptureTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000021 /* ClipboardHistoryFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHistoryFilterTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000022 /* HistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStoreTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000030 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
+		A10000000000000000000040 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000050 /* LDClipboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LDClipboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000051 /* LDClipboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LDClipboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000201 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000202 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000113 /* XCTest.framework in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000300 = {isa = PBXGroup; children = (A10000000000000000000301 /* Sources */, A10000000000000000000302 /* Tests */, A10000000000000000000303 /* Resources */, A10000000000000000000304 /* Frameworks */, A10000000000000000000305 /* Products */); sourceTree = "<group>"; };
+		A10000000000000000000301 /* Sources */ = {isa = PBXGroup; children = (A10000000000000000000001 /* ClipboardAppModel.swift */, A10000000000000000000002 /* LDClipboardApp.swift */, A10000000000000000000060 /* ClipboardSettings.swift */, A10000000000000000000311 /* Models */, A10000000000000000000312 /* Services */, A10000000000000000000313 /* Views */); path = Sources/LDClipboard; sourceTree = "<group>"; };
+		A10000000000000000000302 /* Tests */ = {isa = PBXGroup; children = (A10000000000000000000020 /* ClipboardCaptureTests.swift */, A10000000000000000000021 /* ClipboardHistoryFilterTests.swift */, A10000000000000000000022 /* HistoryStoreTests.swift */); path = Tests/LDClipboardTests; sourceTree = "<group>"; };
+		A10000000000000000000303 /* Resources */ = {isa = PBXGroup; children = (A10000000000000000000040 /* Info.plist */, A10000000000000000000064 /* AppIcon.icns */,); path = Resources; sourceTree = "<group>"; };
+		A10000000000000000000304 /* Frameworks */ = {isa = PBXGroup; children = (A10000000000000000000030 /* XCTest.framework */,); name = Frameworks; sourceTree = "<group>"; };
+		A10000000000000000000305 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000050 /* LDClipboard.app */, A10000000000000000000051 /* LDClipboardTests.xctest */,); name = Products; sourceTree = "<group>"; };
+		A10000000000000000000311 /* Models */ = {isa = PBXGroup; children = (A10000000000000000000003 /* ClipboardEntry.swift */,); path = Models; sourceTree = "<group>"; };
+		A10000000000000000000312 /* Services */ = {isa = PBXGroup; children = (A10000000000000000000004 /* ClipboardCapture.swift */, A10000000000000000000005 /* ClipboardMonitor.swift */, A10000000000000000000006 /* HistoryStore.swift */, A10000000000000000000061 /* QuickPasteServices.swift */, A10000000000000000000065 /* AppPresentation.swift */,); path = Services; sourceTree = "<group>"; };
+		A10000000000000000000313 /* Views */ = {isa = PBXGroup; children = (A10000000000000000000007 /* ClipboardHistoryView.swift */, A10000000000000000000008 /* MenuBarPopoverView.swift */, A10000000000000000000009 /* ClipboardTheme.swift */, A10000000000000000000062 /* QuickPastePanelView.swift */, A10000000000000000000063 /* SettingsView.swift */,); path = Views; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000010 /* LDClipboard */ = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000410 /* Build configuration list for PBXNativeTarget "LDClipboard" */; buildPhases = (A10000000000000000000201 /* Frameworks */, A10000000000000000000210 /* Sources */, A10000000000000000000212 /* Resources */,); buildRules = (); dependencies = (); name = LDClipboard; productName = LDClipboard; productReference = A10000000000000000000050 /* LDClipboard.app */; productType = "com.apple.product-type.application"; };
+		A10000000000000000000011 /* LDClipboardTests */ = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000411 /* Build configuration list for PBXNativeTarget "LDClipboardTests" */; buildPhases = (A10000000000000000000202 /* Frameworks */, A10000000000000000000211 /* Sources */,); buildRules = (); dependencies = (A10000000000000000000500 /* PBXTargetDependency */,); name = LDClipboardTests; productName = LDClipboardTests; productReference = A10000000000000000000051 /* LDClipboardTests.xctest */; productType = "com.apple.product-type.bundle.unit-test"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000000 /* Project object */ = {isa = PBXProject; attributes = { LastSwiftUpdateCheck = 2660; LastUpgradeCheck = 2660; TargetAttributes = { A10000000000000000000010 = { CreatedOnToolsVersion = 26.6; }; A10000000000000000000011 = { CreatedOnToolsVersion = 26.6; TestTargetID = A10000000000000000000010; }; }; }; buildConfigurationList = A10000000000000000000400 /* Build configuration list for PBXProject "LDClipboard" */; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = A10000000000000000000300; productRefGroup = A10000000000000000000305 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000010 /* LDClipboard */, A10000000000000000000011 /* LDClipboardTests */,); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000212 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000118 /* AppIcon.icns in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000210 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000101 /* ClipboardAppModel.swift in Sources */, A10000000000000000000102 /* LDClipboardApp.swift in Sources */, A10000000000000000000114 /* ClipboardSettings.swift in Sources */, A10000000000000000000103 /* ClipboardEntry.swift in Sources */, A10000000000000000000104 /* ClipboardCapture.swift in Sources */, A10000000000000000000105 /* ClipboardMonitor.swift in Sources */, A10000000000000000000106 /* HistoryStore.swift in Sources */, A10000000000000000000115 /* QuickPasteServices.swift in Sources */, A10000000000000000000119 /* AppPresentation.swift in Sources */, A10000000000000000000107 /* ClipboardHistoryView.swift in Sources */, A10000000000000000000108 /* MenuBarPopoverView.swift in Sources */, A10000000000000000000109 /* ClipboardTheme.swift in Sources */, A10000000000000000000116 /* QuickPastePanelView.swift in Sources */, A10000000000000000000117 /* SettingsView.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000211 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000110 /* ClipboardCaptureTests.swift in Sources */, A10000000000000000000111 /* ClipboardHistoryFilterTests.swift in Sources */, A10000000000000000000112 /* HistoryStoreTests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A10000000000000000000500 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = A10000000000000000000010 /* LDClipboard */; }; 
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000600 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; CODE_SIGN_IDENTITY = "-"; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Debug; };
+		A10000000000000000000601 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; CODE_SIGN_IDENTITY = "-"; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 6.0; }; name = Release; };
+		A10000000000000000000610 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; CURRENT_PROJECT_VERSION = 1; ENABLE_TESTABILITY = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Resources/Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MACOSX_DEPLOYMENT_TARGET = 13.0; MARKETING_VERSION = 0.1.0; OTHER_CODE_SIGN_FLAGS = "--requirements=$(SRCROOT)/Resources/LDClipboardXcode.requirements"; PRODUCT_BUNDLE_IDENTIFIER = com.asger.ldclipboard.xcode; PRODUCT_MODULE_NAME = LDClipboard; PRODUCT_NAME = LDClipboard; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 6.0; }; name = Debug; };
+		A10000000000000000000611 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; CURRENT_PROJECT_VERSION = 1; ENABLE_TESTABILITY = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Resources/Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MACOSX_DEPLOYMENT_TARGET = 13.0; MARKETING_VERSION = 0.1.0; OTHER_CODE_SIGN_FLAGS = "--requirements=$(SRCROOT)/Resources/LDClipboardXcode.requirements"; PRODUCT_BUNDLE_IDENTIFIER = com.asger.ldclipboard.xcode; PRODUCT_MODULE_NAME = LDClipboard; PRODUCT_NAME = LDClipboard; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 6.0; }; name = Release; };
+		A10000000000000000000620 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 13.0; PRODUCT_BUNDLE_IDENTIFIER = com.asger.ldclipboard.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 6.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LDClipboard.app/Contents/MacOS/LDClipboard"; }; name = Debug; };
+		A10000000000000000000621 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 13.0; PRODUCT_BUNDLE_IDENTIFIER = com.asger.ldclipboard.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 6.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LDClipboard.app/Contents/MacOS/LDClipboard"; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000400 /* Build configuration list for PBXProject "LDClipboard" */ = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000600 /* Debug */, A10000000000000000000601 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A10000000000000000000410 /* Build configuration list for PBXNativeTarget "LDClipboard" */ = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000610 /* Debug */, A10000000000000000000611 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A10000000000000000000411 /* Build configuration list for PBXNativeTarget "LDClipboardTests" */ = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000620 /* Debug */, A10000000000000000000621 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000000 /* Project object */;
+}
