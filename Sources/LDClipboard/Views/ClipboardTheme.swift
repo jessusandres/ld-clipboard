@@ -1,8 +1,20 @@
 import SwiftUI
 
 enum ClipboardTheme {
-    static let coral = Color(red: 0.94, green: 0.37, blue: 0.25)
-    static let coralBorder = Color(red: 0.98, green: 0.58, blue: 0.48)
+    static func accent(for theme: ClipboardColorTheme, colorScheme: ColorScheme) -> Color {
+        switch (theme, colorScheme) {
+        case (.defaultTheme, .dark): Color(red: 1.0, green: 0.48, blue: 0.35) // #FF7A59
+        case (.defaultTheme, _): Color(red: 0.85, green: 0.30, blue: 0.18) // #D94D2E
+        case (.gray, .dark): Color(red: 0.63, green: 0.65, blue: 0.69) // #A1A7B0
+        case (.gray, _): Color(red: 0.29, green: 0.33, blue: 0.39) // #4B5563
+        case (.burgundy, .dark): Color(red: 0.90, green: 0.48, blue: 0.59) // #E67A96
+        case (.burgundy, _): Color(red: 0.56, green: 0.12, blue: 0.23) // #8E1F3B
+        }
+    }
+
+    static func accentBorder(for theme: ClipboardColorTheme, colorScheme: ColorScheme) -> Color {
+        accent(for: theme, colorScheme: colorScheme)
+    }
 
     static func canvas(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark
@@ -16,10 +28,8 @@ enum ClipboardTheme {
             : Color(red: 1.0, green: 0.99, blue: 0.97)
     }
 
-    static func rowSelection(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
-            ? Color(red: 0.31, green: 0.16, blue: 0.13)
-            : Color(red: 1.0, green: 0.90, blue: 0.85)
+    static func rowSelection(for colorScheme: ColorScheme, theme: ClipboardColorTheme) -> Color {
+        selection(for: colorScheme, theme: theme)
     }
 
     static func previewBackground(for colorScheme: ColorScheme) -> Color {
@@ -46,9 +56,18 @@ enum ClipboardTheme {
             : Color(red: 0.92, green: 0.91, blue: 0.9)
     }
 
-    static func historySelection(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
-            ? Color(red: 0.14, green: 0.14, blue: 0.18)
-            : Color(red: 0.9, green: 0.86, blue: 0.82)
+    static func historySelection(for colorScheme: ColorScheme, theme: ClipboardColorTheme) -> Color {
+        selection(for: colorScheme, theme: theme)
+    }
+
+    private static func selection(for colorScheme: ColorScheme, theme: ClipboardColorTheme) -> Color {
+        switch (theme, colorScheme) {
+        case (.defaultTheme, .dark): Color(red: 0.23, green: 0.11, blue: 0.09) // #3A1C17
+        case (.defaultTheme, _): Color(red: 0.98, green: 0.88, blue: 0.85) // #FBE1D8
+        case (.gray, .dark): Color(red: 0.13, green: 0.15, blue: 0.18) // #22262D
+        case (.gray, _): Color(red: 0.90, green: 0.91, blue: 0.92) // #E5E7EB
+        case (.burgundy, .dark): Color(red: 0.21, green: 0.07, blue: 0.12) // #35131E
+        case (.burgundy, _): Color(red: 0.97, green: 0.87, blue: 0.90) // #F7DDE5
+        }
     }
 }

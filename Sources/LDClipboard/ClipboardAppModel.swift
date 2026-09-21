@@ -93,6 +93,7 @@ final class ClipboardAppModel: ObservableObject {
         let destination = pasteDestination()
         quickPastePanel.present(
             history: history,
+            settings: settings,
             destination: destination,
             colorScheme: settings.appearance.colorScheme,
             onUse: { [weak self] entry in
@@ -172,7 +173,9 @@ final class ClipboardAppModel: ObservableObject {
             return .copied
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        // Let the source window resign key status, then paste on the next run-loop turn.
+        // This avoids a perceptible fixed delay while still targeting the restored app.
+        DispatchQueue.main.async {
             ClipboardPasteboardService.sendPasteShortcut()
         }
         return .pasted

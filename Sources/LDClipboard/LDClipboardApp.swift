@@ -12,5 +12,13 @@ struct LDClipboardApp: App {
             EmptyView()
                 .environmentObject(model)
         }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") {
+                    model.showSettingsWindow()
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
 }

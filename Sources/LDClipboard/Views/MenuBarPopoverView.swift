@@ -45,7 +45,11 @@ struct MenuBarPopoverView: View {
                 ScrollView {
                     LazyVStack(spacing: 2) {
                         ForEach(visibleEntries) { entry in
-                            CompactClipboardEntryRow(entry: entry, thumbnailURL: history.thumbnailURL(for: entry))
+                            CompactClipboardEntryRow(
+                                entry: entry,
+                                thumbnailURL: history.thumbnailURL(for: entry),
+                                colorTheme: settings.colorTheme
+                            )
                         }
                     }
                     .padding(8)
@@ -93,11 +97,12 @@ struct MenuBarPopoverView: View {
 private struct CompactClipboardEntryRow: View {
     let entry: ClipboardEntry
     let thumbnailURL: URL?
+    let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 10) {
-            ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 34)
+            ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 34, colorTheme: colorTheme)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.preview.title)

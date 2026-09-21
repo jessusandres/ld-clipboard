@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ClipboardHistoryView: View {
     @ObservedObject var history: HistoryStore
+    @ObservedObject var settings: ClipboardSettings
     let onUse: (ClipboardEntry) -> QuickPasteFeedback
     @Environment(\.colorScheme) private var colorScheme
     @State private var query = ""
@@ -66,7 +67,7 @@ struct ClipboardHistoryView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 31, height: 31)
-                    .background(ClipboardTheme.coral, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                 Text("Clear all history?")
                     .font(.headline.weight(.semibold))
@@ -91,7 +92,7 @@ struct ClipboardHistoryView: View {
                     }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .tint(ClipboardTheme.coral)
+                    .tint(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -179,11 +180,13 @@ struct ClipboardHistoryView: View {
                                     thumbnailURL: history.thumbnailURL(for: entry),
                                     isSelected: entry.id == selectedEntryID,
                                     onSelect: { selectedEntryID = entry.id },
+                                    onUse: { use(entry) },
                                     onCopy: { copy(entry) },
                                     onOpenURL: { ClipboardEntryActions.openURL(for: entry) },
                                     onRevealFile: { ClipboardEntryActions.revealFile(for: entry) },
                                     onTogglePin: { togglePin(entry) },
-                                    onDelete: { delete(entry) }
+                                    onDelete: { delete(entry) },
+                                    colorTheme: settings.colorTheme
                                 )
                                 .id(entry.id)
                             }
@@ -213,7 +216,8 @@ struct ClipboardHistoryView: View {
                         ClipboardEntryArtwork(
                             entry: selectedEntry,
                             thumbnailURL: history.thumbnailURL(for: selectedEntry),
-                            size: 54
+                            size: 54,
+                            colorTheme: settings.colorTheme
                         )
                         VStack(alignment: .leading, spacing: 4) {
                             Text(selectedEntry.preview.title)
@@ -246,7 +250,7 @@ struct ClipboardHistoryView: View {
                     HStack(spacing: 8) {
                         Button("Copy to Clipboard") { copy(selectedEntry) }
                             .buttonStyle(.borderedProminent)
-                            .tint(ClipboardTheme.coral)
+                            .tint(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
                         if selectedEntry.kind == .url {
                             Button("Open Link") { ClipboardEntryActions.openURL(for: selectedEntry) }
                                 .buttonStyle(.bordered)
@@ -307,7 +311,7 @@ struct ClipboardHistoryView: View {
                 isConfirmingClear = true
             }
             .buttonStyle(.plain)
-            .foregroundStyle(ClipboardTheme.coral)
+            .foregroundStyle(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
             .disabled(history.entries.isEmpty)
             Divider().frame(height: 14)
             Text("↑↓ navigate  ·  ↵ paste  ·  ⌃⇧X clear all")
@@ -451,16 +455,18 @@ struct ClipboardHistoryRow: View {
     let thumbnailURL: URL?
     let isSelected: Bool
     let onSelect: () -> Void
+    let onUse: () -> Void
     let onCopy: () -> Void
     let onOpenURL: () -> Void
     let onRevealFile: () -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
+    let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 9) {
-            ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 34)
+            ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 34, colorTheme: colorTheme)
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 7) {
@@ -485,16 +491,17 @@ struct ClipboardHistoryRow: View {
         .padding(.vertical, 8)
         .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .onTapGesture(perform: onSelect)
+        .onTapGesture(count: 2, perform: onUse)
         .contextMenu {
             contextActions
         }
         .background {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected ? ClipboardTheme.historySelection(for: colorScheme) : .clear)
+                .fill(isSelected ? ClipboardTheme.historySelection(for: colorScheme, theme: colorTheme) : .clear)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(isSelected ? ClipboardTheme.coralBorder.opacity(0.7) : .clear, lineWidth: 1)
+                .stroke(isSelected ? ClipboardTheme.accentBorder(for: colorTheme, colorScheme: colorScheme).opacity(0.7) : .clear, lineWidth: 1)
         }
     }
 
@@ -525,7 +532,7 @@ struct ClipboardHistoryRow: View {
         } else {
             Button("Copy", action: onCopy)
                 .buttonStyle(.borderless)
-                .foregroundStyle(ClipboardTheme.coral)
+                .foregroundStyle(ClipboardTheme.accent(for: colorTheme, colorScheme: colorScheme))
         }
     }
 }
@@ -534,6 +541,7 @@ struct ClipboardEntryArtwork: View {
     let entry: ClipboardEntry
     let thumbnailURL: URL?
     let size: CGFloat
+    let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -546,7 +554,7 @@ struct ClipboardEntryArtwork: View {
             } else {
                 Image(systemName: entry.kind.symbolName)
                     .font(.system(size: size * 0.38, weight: .medium))
-                    .foregroundStyle(entry.kind.tint)
+                    .foregroundStyle(ClipboardTheme.accent(for: colorTheme, colorScheme: colorScheme))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(ClipboardTheme.previewBackground(for: colorScheme))
             }
@@ -654,14 +662,4 @@ extension ClipboardEntryKind {
         }
     }
 
-    var tint: Color {
-        switch self {
-        case .text: .orange
-        case .url: .blue
-        case .image: .purple
-        case .file: .indigo
-        case .pdf: .red
-        case .unknown: .gray
-        }
-    }
 }

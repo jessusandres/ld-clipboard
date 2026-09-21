@@ -78,7 +78,7 @@ final class ApplicationWindowCoordinator {
         onUse: @escaping (ClipboardEntry) -> QuickPasteFeedback
     ) {
         settingsWindow?.orderOut(nil)
-        let rootView = ClipboardHistoryView(history: history, onUse: onUse)
+        let rootView = ClipboardHistoryView(history: history, settings: settings, onUse: onUse)
             .preferredColorScheme(settings.appearance.colorScheme)
         let window = window(
             existing: historyWindow,

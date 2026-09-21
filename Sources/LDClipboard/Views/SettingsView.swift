@@ -63,12 +63,21 @@ struct SettingsView: View {
                 }
 
                 GroupBox("Appearance") {
-                    Picker("Theme", selection: $settings.appearance) {
-                        ForEach(ClipboardAppearance.allCases) { appearance in
-                            Text(appearance.label).tag(appearance)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Picker("Mode", selection: $settings.appearance) {
+                            ForEach(ClipboardAppearance.allCases) { appearance in
+                                Text(appearance.label).tag(appearance)
+                            }
                         }
+                        .pickerStyle(.segmented)
+
+                        Picker("Color", selection: $settings.colorTheme) {
+                            ForEach(ClipboardColorTheme.allCases) { theme in
+                                Text(theme.label).tag(theme)
+                            }
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                 }
 
                 GroupBox("Launch") {

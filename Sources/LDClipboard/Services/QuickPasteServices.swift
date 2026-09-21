@@ -225,6 +225,7 @@ final class QuickPastePanelCoordinator {
 
     func present(
         history: HistoryStore,
+        settings: ClipboardSettings,
         destination: NSRunningApplication?,
         colorScheme: ColorScheme?,
         onUse: @escaping (ClipboardEntry) -> QuickPasteFeedback,
@@ -249,6 +250,7 @@ final class QuickPastePanelCoordinator {
 
         let view = QuickPastePanelView(
             history: history,
+            settings: settings,
             destinationName: destination?.localizedName,
             onUse: onUse,
             onOpenURL: ClipboardEntryActions.openURL,

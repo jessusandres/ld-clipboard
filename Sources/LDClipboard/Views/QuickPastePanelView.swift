@@ -3,6 +3,7 @@ import SwiftUI
 
 struct QuickPastePanelView: View {
     @ObservedObject var history: HistoryStore
+    @ObservedObject var settings: ClipboardSettings
     let destinationName: String?
     let onUse: (ClipboardEntry) -> QuickPasteFeedback
     let onOpenURL: (ClipboardEntry) -> Void
@@ -77,7 +78,7 @@ struct QuickPastePanelView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 31, height: 31)
-                    .background(ClipboardTheme.coral, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                 Text("Clear all history?")
                     .font(.headline.weight(.semibold))
@@ -102,7 +103,7 @@ struct QuickPastePanelView: View {
                     }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .tint(ClipboardTheme.coral)
+                    .tint(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -192,11 +193,13 @@ struct QuickPastePanelView: View {
                                     selectedEntryID = entry.id
                                     feedback = nil
                                 },
+                                onUse: { use(entry) },
                                 onCopy: { copy(entry) },
                                 onOpenURL: { onOpenURL(entry) },
                                 onRevealFile: { onRevealFile(entry) },
                                 onTogglePin: { togglePin(entry) },
-                                onDelete: { delete(entry) }
+                                onDelete: { delete(entry) },
+                                colorTheme: settings.colorTheme
                             )
                             .id(entry.id)
                         }
@@ -226,7 +229,8 @@ struct QuickPastePanelView: View {
                         ClipboardEntryArtwork(
                             entry: selectedEntry,
                             thumbnailURL: history.thumbnailURL(for: selectedEntry),
-                            size: 54
+                            size: 54,
+                            colorTheme: settings.colorTheme
                         )
                         VStack(alignment: .leading, spacing: 4) {
                             Text(selectedEntry.preview.title)
@@ -258,7 +262,7 @@ struct QuickPastePanelView: View {
                         Button("Paste") { use(selectedEntry) }
                             .keyboardShortcut(.return, modifiers: [])
                             .buttonStyle(.borderedProminent)
-                            .tint(ClipboardTheme.coral)
+                            .tint(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
                         if selectedEntry.kind == .url {
                             Button("Open Link") { onOpenURL(selectedEntry) }
                                 .buttonStyle(.bordered)
@@ -334,7 +338,7 @@ struct QuickPastePanelView: View {
                 isConfirmingClear = true
             }
             .buttonStyle(.plain)
-            .foregroundStyle(ClipboardTheme.coral)
+            .foregroundStyle(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
             .disabled(history.entries.isEmpty)
             Divider().frame(height: 14)
             Text("↑↓ navigate  ·  ↵ paste  ·  ⌃⇧X clear all")
@@ -493,11 +497,12 @@ private struct QuickPasteRow: View {
     let onRevealFile: () -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
+    let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 13) {
-            ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 48)
+            ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 48, colorTheme: colorTheme)
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.preview.title)
                     .font(.body.weight(.medium))
@@ -510,7 +515,7 @@ private struct QuickPasteRow: View {
             Spacer()
             Button("Paste", action: onUse)
                 .buttonStyle(.borderless)
-                .foregroundStyle(ClipboardTheme.coral)
+                .foregroundStyle(ClipboardTheme.accent(for: colorTheme, colorScheme: colorScheme))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -531,11 +536,11 @@ private struct QuickPasteRow: View {
         }
         .background {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? ClipboardTheme.rowSelection(for: colorScheme) : .clear)
+                .fill(isSelected ? ClipboardTheme.rowSelection(for: colorScheme, theme: colorTheme) : .clear)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(isSelected ? ClipboardTheme.coralBorder : .clear, lineWidth: 1)
+                .stroke(isSelected ? ClipboardTheme.accentBorder(for: colorTheme, colorScheme: colorScheme) : .clear, lineWidth: 1)
         }
     }
 }

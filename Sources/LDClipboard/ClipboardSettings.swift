@@ -24,6 +24,22 @@ enum ClipboardAppearance: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum ClipboardColorTheme: String, CaseIterable, Identifiable, Sendable {
+    case defaultTheme
+    case gray
+    case burgundy
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .defaultTheme: "Default"
+        case .gray: "Gray"
+        case .burgundy: "Burgundy"
+        }
+    }
+}
+
 @MainActor
 final class ClipboardSettings: ObservableObject {
     private enum Key {
@@ -31,6 +47,7 @@ final class ClipboardSettings: ObservableObject {
         static let autoPasteEnabled = "autoPasteEnabled"
         static let shortcutEnabled = "shortcutEnabled"
         static let appearance = "appearance"
+        static let colorTheme = "colorTheme"
         static let maximumEntryCount = "maximumEntryCount"
         static let maximumStorageMegabytes = "maximumStorageMegabytes"
         static let ignoredBundleIdentifiers = "ignoredBundleIdentifiers"
@@ -42,6 +59,7 @@ final class ClipboardSettings: ObservableObject {
     @Published var isAutoPasteEnabled: Bool { didSet { defaults.set(isAutoPasteEnabled, forKey: Key.autoPasteEnabled) } }
     @Published var isShortcutEnabled: Bool { didSet { defaults.set(isShortcutEnabled, forKey: Key.shortcutEnabled) } }
     @Published var appearance: ClipboardAppearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
+    @Published var colorTheme: ClipboardColorTheme { didSet { defaults.set(colorTheme.rawValue, forKey: Key.colorTheme) } }
     @Published var maximumEntryCount: Int { didSet { defaults.set(maximumEntryCount, forKey: Key.maximumEntryCount) } }
     @Published var maximumStorageMegabytes: Int { didSet { defaults.set(maximumStorageMegabytes, forKey: Key.maximumStorageMegabytes) } }
     @Published private(set) var ignoredBundleIdentifiers: [String] { didSet { defaults.set(ignoredBundleIdentifiers, forKey: Key.ignoredBundleIdentifiers) } }
@@ -52,6 +70,7 @@ final class ClipboardSettings: ObservableObject {
         isAutoPasteEnabled = defaults.object(forKey: Key.autoPasteEnabled) as? Bool ?? true
         isShortcutEnabled = defaults.object(forKey: Key.shortcutEnabled) as? Bool ?? true
         appearance = ClipboardAppearance(rawValue: defaults.string(forKey: Key.appearance) ?? "system") ?? .system
+        colorTheme = ClipboardColorTheme(rawValue: defaults.string(forKey: Key.colorTheme) ?? "defaultTheme") ?? .defaultTheme
         maximumEntryCount = defaults.object(forKey: Key.maximumEntryCount) as? Int ?? 200
         maximumStorageMegabytes = defaults.object(forKey: Key.maximumStorageMegabytes) as? Int ?? 250
         ignoredBundleIdentifiers = defaults.stringArray(forKey: Key.ignoredBundleIdentifiers) ?? []
