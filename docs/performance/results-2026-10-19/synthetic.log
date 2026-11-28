@@ -1,0 +1,35 @@
+Building for production...
+[1 / 4]
+[2 / 3] LDClipboard-product
+[3 / 4] LDClipboard-product
+[6 / 10] LDClipboard-product
+[7 / 10] LDClipboard-product
+Build complete! (8.72 secs)
+Test Suite 'Selected tests' started at 2026-10-19 17:10:38.322.
+Test Suite 'LDClipboardTests.xctest' started at 2026-10-19 17:10:38.322.
+Test Suite 'ClipboardTextServiceTests' started at 2026-10-19 17:10:38.322.
+Test Case '-[LDClipboardTests.ClipboardTextServiceTests testHTMLDelimiterScalingBenchmark]' started.
+Test Case '-[LDClipboardTests.ClipboardTextServiceTests testHTMLDelimiterScalingBenchmark]' passed (0.022 seconds).
+Test Case '-[LDClipboardTests.ClipboardTextServiceTests testSearchColdAndWarmLatencyForRepresentativeHistories]' started.
+Test Case '-[LDClipboardTests.ClipboardTextServiceTests testSearchColdAndWarmLatencyForRepresentativeHistories]' passed (0.375 seconds).
+Test Suite 'ClipboardTextServiceTests' passed at 2026-10-19 17:10:38.720.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.397 (0.397) seconds
+Test Suite 'HistoryStoreTests' started at 2026-10-19 17:10:38.720.
+Test Case '-[LDClipboardTests.HistoryStoreTests testStorageBatchBenchmark]' started.
+Test Case '-[LDClipboardTests.HistoryStoreTests testStorageBatchBenchmark]' passed (0.849 seconds).
+Test Suite 'HistoryStoreTests' passed at 2026-10-19 17:10:39.569.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.849 (0.849) seconds
+Test Suite 'LDClipboardTests.xctest' passed at 2026-10-19 17:10:39.569.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 1.246 (1.246) seconds
+Test Suite 'Selected tests' passed at 2026-10-19 17:10:39.569.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 1.246 (1.247) seconds
+HTML_BENCHMARK delimiter=< n=1000 runs=30 p50_ms=0.038125 p95_ms=0.048 min_ms=0.037958 max_ms=0.069958
+HTML_BENCHMARK delimiter=< n=2000 runs=30 p50_ms=0.083625 p95_ms=0.094417 min_ms=0.074292 max_ms=0.100167
+HTML_BENCHMARK delimiter=< n=4000 runs=30 p50_ms=0.161208 p95_ms=0.179334 min_ms=0.148125 max_ms=0.1865
+HTML_BENCHMARK delimiter=& n=1000 runs=30 p50_ms=0.060292 p95_ms=0.061375 min_ms=0.051334 max_ms=0.064083
+HTML_BENCHMARK delimiter=& n=2000 runs=30 p50_ms=0.120167 p95_ms=0.1325 min_ms=0.107375 max_ms=0.143042
+HTML_BENCHMARK delimiter=& n=4000 runs=30 p50_ms=0.233125 p95_ms=0.243375 min_ms=0.209541 max_ms=0.267625
+SEARCH_BENCHMARK entries=201 bytes_per_typical=1056 bytes_near_limit=15728626 cold_ms=47 warm_ms=42 cached_text_bytes=15939826
+SEARCH_BENCHMARK entries=2001 bytes_per_typical=1056 bytes_near_limit=15728626 cold_ms=99 warm_ms=53 cached_text_bytes=17840626
+STORAGE_BENCHMARK batch=false entries=200 runs=3 ms=[221.091666, 216.380959, 217.276458] catalog_bytes_written=[9577085, 9577085, 9577085]
+STORAGE_BENCHMARK batch=true entries=200 runs=3 ms=[40.4565, 40.826042, 42.819792] catalog_bytes_written=[95471, 95471, 95471]

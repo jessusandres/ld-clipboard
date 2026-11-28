@@ -1,0 +1,6 @@
+HTML_BENCHMARK delimiter=< n=1000 runs=30 p50_ms=4.532167 p95_ms=4.765625 min_ms=4.332292 max_ms=4.777667
+HTML_BENCHMARK delimiter=< n=2000 runs=30 p50_ms=18.18125 p95_ms=18.574708 min_ms=17.659292 max_ms=18.685
+HTML_BENCHMARK delimiter=< n=4000 runs=30 p50_ms=72.711167 p95_ms=78.396459 min_ms=71.403833 max_ms=79.934042
+HTML_BENCHMARK delimiter=& n=1000 runs=30 p50_ms=4.669542 p95_ms=4.785417 min_ms=4.46 max_ms=4.8255
+HTML_BENCHMARK delimiter=& n=2000 runs=30 p50_ms=18.290792 p95_ms=18.864292 min_ms=17.728875 max_ms=22.096375
+HTML_BENCHMARK delimiter=& n=4000 runs=30 p50_ms=74.780209 p95_ms=98.982667 min_ms=72.333375 max_ms=99.5785

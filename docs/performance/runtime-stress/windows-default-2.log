@@ -1,0 +1,17 @@
+Test Suite 'Selected tests' started at 2026-10-19 20:04:31.404.
+Test Suite 'LDClipboardTests.xctest' started at 2026-10-19 20:04:31.405.
+Test Suite 'RuntimePerformanceTests' started at 2026-10-19 20:04:31.405.
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeWindowCycles]' started.
+RUNTIME_EVENT {"event":"begin","stage":"window_cycles"}
+RUNTIME_EVENT {"appkit_windows":3,"cycles":10,"event":"checkpoint","live_hosting_controllers":0,"stage":"window_cycles"}
+RUNTIME_EVENT {"appkit_windows":3,"cycles":25,"event":"checkpoint","live_hosting_controllers":0,"stage":"window_cycles"}
+RUNTIME_EVENT {"appkit_windows":3,"cycles":50,"event":"checkpoint","live_hosting_controllers":0,"stage":"window_cycles"}
+RUNTIME_EVENT {"appkit_windows":3,"cycles":100,"event":"checkpoint","live_hosting_controllers":0,"stage":"window_cycles"}
+RUNTIME_EVENT {"event":"end","live_hosting_controllers":0,"stage":"window_cycles"}
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeWindowCycles]' passed (58.997 seconds).
+Test Suite 'RuntimePerformanceTests' passed at 2026-10-19 20:05:30.402.
+	 Executed 1 test, with 0 failures (0 unexpected) in 58.997 (58.997) seconds
+Test Suite 'LDClipboardTests.xctest' passed at 2026-10-19 20:05:30.402.
+	 Executed 1 test, with 0 failures (0 unexpected) in 58.997 (58.997) seconds
+Test Suite 'Selected tests' passed at 2026-10-19 20:05:30.402.
+	 Executed 1 test, with 0 failures (0 unexpected) in 58.997 (58.998) seconds

@@ -5,7 +5,8 @@ struct QuickPastePanelView: View {
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: ClipboardSettings
     let destinationName: String?
-    let onUse: (ClipboardEntry) -> QuickPasteFeedback
+    let onUse: (ClipboardEntry, PasteMode) async -> QuickPasteFeedback
+    let onOwnClipboardWrite: (Int) -> Void
     let onOpenURL: (ClipboardEntry) -> Void
     let onRevealFile: (ClipboardEntry) -> Void
     let onRequestPermission: () -> Void
@@ -14,19 +15,30 @@ struct QuickPastePanelView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isSearchFocused: Bool
+    @EnvironmentObject private var presentation: PresentationActivity
+    @StateObject private var searchController = ClipboardSearchController()
     @State private var query = ""
     @State private var typeFilter: ClipboardHistoryTypeFilter = .all
+    @State private var pinnedOnly = false
     @State private var selectedEntryID: ClipboardEntry.ID?
+    @State private var selectionFallbackIndex = 0
+    @State private var shouldScrollToSelection = true
+    @State private var isPreparingPaste = false
     @State private var feedback: QuickPasteFeedback?
     @State private var isConfirmingClear = false
+    @State private var nameEditingEntry: ClipboardEntry?
     @State private var keyboardMonitor: Any?
 
     private var filteredEntries: [ClipboardEntry] {
-        ClipboardHistoryFilter.entries(history.entries, matching: query, kind: typeFilter.kind)
+        searchController.filteredEntries
     }
 
     private var selectedEntry: ClipboardEntry? {
         filteredEntries.first { $0.id == selectedEntryID } ?? filteredEntries.first
+    }
+
+    private var selectedIndex: Int? {
+        filteredEntries.firstIndex { $0.id == selectedEntryID }
     }
 
     var body: some View {
@@ -49,19 +61,61 @@ struct QuickPastePanelView: View {
         .frame(width: 760, height: 480)
         .background(ClipboardTheme.historyCanvas(for: colorScheme))
         .onAppear {
-            try? history.refreshFileAvailability()
-            selectedEntryID = filteredEntries.first?.id
+            Task { try? await history.refreshFileAvailability() }
+            refreshSearch()
             DispatchQueue.main.async { isSearchFocused = true }
             installKeyboardMonitor()
         }
-        .onDisappear(perform: removeKeyboardMonitor)
+        .onDisappear {
+            removeKeyboardMonitor()
+            searchController.cancel()
+        }
+        .onReceive(presentation.$isActive) { active in
+            if active {
+                refreshSearch()
+                installKeyboardMonitor()
+            } else {
+                removeKeyboardMonitor()
+                searchController.cancel()
+            }
+        }
+        .onReceive(history.$entries) { entries in
+            guard presentation.isActive else { return }
+            refreshSearch(entries: entries)
+        }
         .onChange(of: query) { _ in
-            selectedEntryID = filteredEntries.first?.id
+            shouldScrollToSelection = true
+            selectionFallbackIndex = 0
+            refreshSearch()
             feedback = nil
         }
         .onChange(of: typeFilter) { _ in
-            selectedEntryID = filteredEntries.first?.id
+            shouldScrollToSelection = true
+            selectionFallbackIndex = 0
+            refreshSearch()
             feedback = nil
+        }
+        .onChange(of: pinnedOnly) { _ in
+            shouldScrollToSelection = true
+            selectionFallbackIndex = 0
+            refreshSearch()
+            feedback = nil
+        }
+        .onChange(of: searchController.matchingIDs) { ids in
+            if searchController.isSearching { return }
+            if let selectedEntryID, ids.contains(selectedEntryID) { return }
+            selectedEntryID = ids.isEmpty ? nil : ids[min(selectionFallbackIndex, ids.count - 1)]
+            shouldScrollToSelection = true
+        }
+        .sheet(item: $nameEditingEntry) { entry in
+            CustomNameEditor(entry: entry) { name in
+                do {
+                    try await history.setCustomName(name, for: entry.id)
+                    return nil
+                } catch {
+                    return error.localizedDescription
+                }
+            }
         }
         .onMoveCommand(perform: moveSelection)
         .onExitCommand(perform: onDismiss)
@@ -122,15 +176,6 @@ struct QuickPastePanelView: View {
 
     private var toolbar: some View {
         HStack(spacing: 9) {
-            Button(action: onDismiss) {
-                Image(systemName: "arrow.left")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 25, height: 25)
-            }
-            .buttonStyle(.plain)
-            .background(ClipboardTheme.historyControl(for: colorScheme), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .accessibilityLabel("Close Quick Paste")
-
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
@@ -162,6 +207,27 @@ struct QuickPastePanelView: View {
             .padding(.vertical, 2)
             .background(ClipboardTheme.historyControl(for: colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityLabel("Filter by type")
+
+            Button {
+                pinnedOnly.toggle()
+            } label: {
+                Label("Pinned", systemImage: pinnedOnly ? "pin.fill" : "pin")
+                    .font(.caption)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 5)
+                    .background(ClipboardTheme.historyControl(for: colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(pinnedOnly ? ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme) : .secondary)
+            .accessibilityLabel("Pinned only")
+            .accessibilityValue(pinnedOnly ? "On" : "Off")
+            if searchController.isSearching {
+                ProgressView().controlSize(.small).accessibilityLabel("Searching")
+            } else if searchController.hasIncompleteContent {
+                Image(systemName: "exclamationmark.magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .help("Some saved content could not be searched.")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -178,8 +244,7 @@ struct QuickPastePanelView: View {
                 .padding(.bottom, 7)
 
         if filteredEntries.isEmpty {
-            EmptyHistoryView(compact: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            emptyListState
         } else {
             ScrollViewReader { scrollView in
                 ScrollView {
@@ -189,16 +254,20 @@ struct QuickPastePanelView: View {
                                 entry: entry,
                                 thumbnailURL: history.thumbnailURL(for: entry),
                                 isSelected: entry.id == selectedEntryID,
+                                isPreparingPaste: isPreparingPaste,
                                 onSelect: {
+                                    shouldScrollToSelection = false
                                     selectedEntryID = entry.id
                                     feedback = nil
                                 },
-                                onUse: { use(entry) },
+                                onUse: { mode in use(entry, mode: mode) },
                                 onCopy: { copy(entry) },
                                 onOpenURL: { onOpenURL(entry) },
                                 onRevealFile: { onRevealFile(entry) },
                                 onTogglePin: { togglePin(entry) },
                                 onDelete: { delete(entry) },
+                                onEditName: { nameEditingEntry = entry },
+                                onRemoveName: { removeCustomName(entry) },
                                 colorTheme: settings.colorTheme
                             )
                             .id(entry.id)
@@ -208,7 +277,7 @@ struct QuickPastePanelView: View {
                     .padding(.bottom, 8)
                 }
                 .onChange(of: selectedEntryID) { entryID in
-                    guard let entryID else { return }
+                    guard shouldScrollToSelection, let entryID else { return }
                     withAnimation(.easeInOut(duration: 0.16)) {
                         scrollView.scrollTo(entryID, anchor: .center)
                     }
@@ -218,6 +287,44 @@ struct QuickPastePanelView: View {
         }
         .frame(width: 286)
         .background(ClipboardTheme.historySurface(for: colorScheme))
+    }
+
+    @ViewBuilder
+    private var emptyListState: some View {
+        if searchController.isSearching {
+            VStack(spacing: 8) {
+                ProgressView()
+                Text("Searching saved content…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if pinnedOnly && !history.entries.contains(where: \.isPinned) {
+            VStack(spacing: 8) {
+                Label("No pinned items yet", systemImage: "pin")
+                Text("Use an item’s context menu to pin it.")
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(.secondary)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if pinnedOnly || !query.isEmpty || !history.entries.isEmpty {
+            VStack(spacing: 8) {
+                Text("No matching items")
+                if searchController.hasIncompleteContent {
+                    Text("Some saved content could not be searched.")
+                        .font(.caption)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .foregroundStyle(.secondary)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            EmptyHistoryView(compact: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     @ViewBuilder
@@ -233,7 +340,7 @@ struct QuickPastePanelView: View {
                             colorTheme: settings.colorTheme
                         )
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(selectedEntry.preview.title)
+                            Text(selectedEntry.displayTitle)
                                 .font(.headline)
                                 .lineLimit(2)
                             Text(destinationName.map { "Destination: \($0)" } ?? "Ready to paste")
@@ -263,6 +370,21 @@ struct QuickPastePanelView: View {
                             .keyboardShortcut(.return, modifiers: [])
                             .buttonStyle(.borderedProminent)
                             .tint(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
+                            .disabled(isPreparingPaste || searchController.isSearching)
+                        Button("Paste as Plain Text") { use(selectedEntry, mode: .plainText) }
+                            .buttonStyle(.bordered)
+                            .disabled(isPreparingPaste || searchController.isSearching || !supportsPlainText(selectedEntry))
+                        if selectedEntry.isPinned || selectedEntry.customName != nil {
+                            Button(selectedEntry.customName == nil ? "Set Name…" : "Rename…") {
+                                nameEditingEntry = selectedEntry
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isPreparingPaste || searchController.isSearching)
+                        }
+                        if selectedEntry.customName != nil {
+                            Button("Remove Name") { removeCustomName(selectedEntry) }
+                                .buttonStyle(.bordered)
+                        }
                         if selectedEntry.kind == .url {
                             Button("Open Link") { onOpenURL(selectedEntry) }
                                 .buttonStyle(.bordered)
@@ -279,6 +401,11 @@ struct QuickPastePanelView: View {
                         Text(feedback.message)
                             .font(.caption)
                             .foregroundStyle(isErrorFeedback(feedback) ? .red : .secondary)
+                    }
+
+                    if isPreparingPaste {
+                        ProgressView("Preparing paste…")
+                            .font(.caption)
                     }
 
                     if feedback == .copiedNeedsPermission {
@@ -327,32 +454,78 @@ struct QuickPastePanelView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
-            Label("Clipboard History", systemImage: "clipboard")
-            Spacer()
-            if let destinationName {
-                Text("Paste into \(destinationName)")
+        VStack(spacing: 0) {
+            if let pending = history.pendingDeletion {
+                HStack(spacing: 10) {
+                    Text("Item removed")
+                    Text(pending.entry.displayTitle)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer()
+                    Button("Undo") { undoDeletion() }
+                }
+                .font(.callout)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(ClipboardTheme.historySurface(for: colorScheme))
+            }
+            if selectedEntry == nil, feedback == .restored {
+                Label(QuickPasteFeedback.restored.message, systemImage: "arrow.uturn.backward")
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(ClipboardTheme.historySurface(for: colorScheme))
+            }
+            if let maintenanceError = history.maintenanceError {
+                Text(maintenanceError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 4)
+            }
+            HStack(spacing: 12) {
+                Label("Clipboard History", systemImage: "clipboard")
+                Spacer()
+                if let destinationName {
+                    Text("Paste into \(destinationName)")
+                        .foregroundStyle(.secondary)
+                }
+                Button("Clear All") {
+                    isConfirmingClear = true
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
+                .disabled(history.entries.isEmpty)
+                Divider().frame(height: 14)
+                Text("↑↓ navigate  ·  ↵ paste  ·  ⌃⇧X clear all")
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Button("Clear All") {
-                isConfirmingClear = true
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
-            .disabled(history.entries.isEmpty)
-            Divider().frame(height: 14)
-            Text("↑↓ navigate  ·  ↵ paste  ·  ⌃⇧X clear all")
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            .font(.caption)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(ClipboardTheme.historySurface(for: colorScheme))
         }
-        .font(.caption)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(ClipboardTheme.historySurface(for: colorScheme))
+    }
+
+    private func undoDeletion() {
+        Task { @MainActor in
+            do {
+                let restored = try await history.undoLastDeletion()
+                selectedEntryID = restored.id
+                shouldScrollToSelection = true
+                feedback = .restored
+            } catch {
+                feedback = .failed(error.localizedDescription)
+            }
+        }
     }
 
     private func moveSelection(_ direction: MoveCommandDirection) {
         guard !filteredEntries.isEmpty else { return }
+        shouldScrollToSelection = true
         let currentIndex = filteredEntries.firstIndex { $0.id == selectedEntryID } ?? 0
         let nextIndex: Int
         switch direction {
@@ -372,44 +545,68 @@ struct QuickPastePanelView: View {
         use(selectedEntry)
     }
 
-    private func use(_ entry: ClipboardEntry) {
-        let result = onUse(entry)
-        feedback = result
+    private func use(_ entry: ClipboardEntry, mode: PasteMode = .original) {
+        guard !isPreparingPaste, !searchController.isSearching else { return }
+        isPreparingPaste = true
+        Task { @MainActor in
+            let result = await onUse(entry, mode)
+            feedback = result
+            isPreparingPaste = false
+        }
     }
 
     private func copy(_ entry: ClipboardEntry) {
-        do {
-            try ClipboardPasteboardService.write(entry, from: history)
-            try history.recordPaste(for: entry.id)
-            feedback = .copied
-        } catch {
-            feedback = .failed(error.localizedDescription)
+        Task { @MainActor in
+            do {
+                let changeCount = try await ClipboardPasteboardService.write(entry, from: history)
+                onOwnClipboardWrite(changeCount)
+                try await history.recordPaste(for: entry.id)
+                feedback = .copied
+            } catch {
+                feedback = .failed(error.localizedDescription)
+            }
         }
     }
 
     private func togglePin(_ entry: ClipboardEntry) {
-        do {
-            try history.setPinned(!entry.isPinned, for: entry.id)
-        } catch {
-            feedback = .failed(error.localizedDescription)
+        Task { @MainActor in
+            selectionFallbackIndex = selectedIndex ?? 0
+            do {
+                try await history.setPinned(!entry.isPinned, for: entry.id)
+            } catch {
+                feedback = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func removeCustomName(_ entry: ClipboardEntry) {
+        Task { @MainActor in
+            do {
+                try await history.setCustomName(nil, for: entry.id)
+                feedback = nil
+            } catch {
+                feedback = .failed(error.localizedDescription)
+            }
         }
     }
 
     private func delete(_ entry: ClipboardEntry) {
-        let deletedIndex = filteredEntries.firstIndex { $0.id == entry.id }
-        do {
-            try history.delete(entry.id)
-            guard !filteredEntries.isEmpty else {
-                selectedEntryID = nil
+        Task { @MainActor in
+            let deletedIndex = filteredEntries.firstIndex { $0.id == entry.id }
+            do {
+                try await history.deleteWithUndo(entry.id)
+                guard !filteredEntries.isEmpty else {
+                    selectedEntryID = nil
+                    feedback = .deleted
+                    return
+                }
+                if selectedEntryID == entry.id {
+                    selectedEntryID = filteredEntries[min(deletedIndex ?? 0, filteredEntries.count - 1)].id
+                }
                 feedback = .deleted
-                return
+            } catch {
+                feedback = .failed(error.localizedDescription)
             }
-            if selectedEntryID == entry.id {
-                selectedEntryID = filteredEntries[min(deletedIndex ?? 0, filteredEntries.count - 1)].id
-            }
-            feedback = .deleted
-        } catch {
-            feedback = .failed(error.localizedDescription)
         }
     }
 
@@ -419,13 +616,25 @@ struct QuickPastePanelView: View {
     }
 
     private func deleteAllEntries() {
-        do {
-            try history.clearHistory(keepingPinned: false)
-            selectedEntryID = nil
-            feedback = .cleared
-        } catch {
-            feedback = .failed(error.localizedDescription)
+        Task { @MainActor in
+            do {
+                try await history.clearHistory(keepingPinned: false)
+                selectedEntryID = nil
+                feedback = .cleared
+            } catch {
+                feedback = .failed(error.localizedDescription)
+            }
         }
+    }
+
+    private func refreshSearch(entries: [ClipboardEntry]? = nil) {
+        searchController.update(
+            entries: entries ?? history.entries,
+            history: history,
+            query: query,
+            kind: typeFilter.kind,
+            pinnedOnly: pinnedOnly
+        )
     }
 
     private func installKeyboardMonitor() {
@@ -434,6 +643,27 @@ struct QuickPastePanelView: View {
             let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
             if isConfirmingClear {
                 return event
+            }
+            if nameEditingEntry != nil { return event }
+
+            if event.window?.identifier?.rawValue == "quickPastePanel",
+               event.keyCode == 6,
+               modifiers == .command,
+               history.pendingDeletion != nil,
+               nameEditingEntry == nil,
+               !isTextEditing(event) {
+                undoDeletion()
+                return nil
+            }
+
+            if event.window?.identifier?.rawValue == "quickPastePanel",
+               modifiers == [.shift], [36, 76].contains(event.keyCode) {
+                if !searchController.isSearching,
+                   let selectedEntry,
+                   supportsPlainText(selectedEntry) {
+                    use(selectedEntry, mode: .plainText)
+                }
+                return nil
             }
 
             if event.window?.identifier?.rawValue == "quickPastePanel",
@@ -469,6 +699,9 @@ struct QuickPastePanelView: View {
             case 53: // Escape
                 onDismiss()
                 return nil
+            case 36, 76:
+                useSelectedEntry()
+                return nil
             default:
                 return event
             }
@@ -479,6 +712,11 @@ struct QuickPastePanelView: View {
         guard let keyboardMonitor else { return }
         NSEvent.removeMonitor(keyboardMonitor)
         self.keyboardMonitor = nil
+    }
+
+    private func isTextEditing(_ event: NSEvent) -> Bool {
+        guard let window = event.window else { return false }
+        return window.firstResponder is NSTextView || window.firstResponder is NSTextField
     }
 
     private func isErrorFeedback(_ feedback: QuickPasteFeedback) -> Bool {
@@ -497,6 +735,8 @@ private struct QuickPasteRow: View {
     let onRevealFile: () -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
+    let onEditName: () -> Void
+    let onRemoveName: () -> Void
     let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
@@ -504,7 +744,7 @@ private struct QuickPasteRow: View {
         HStack(spacing: 13) {
             ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 48, colorTheme: colorTheme)
             VStack(alignment: .leading, spacing: 4) {
-                Text(entry.preview.title)
+                Text(entry.displayTitle)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
                 Text(entry.preview.subtitle ?? entry.source?.name ?? entry.kind.localizedName)
@@ -531,6 +771,12 @@ private struct QuickPasteRow: View {
                     .disabled(!file.isAvailable)
             }
             Button(entry.isPinned ? "Unpin" : "Pin", action: onTogglePin)
+            if entry.isPinned || entry.customName != nil {
+                Button(entry.customName == nil ? "Set Name…" : "Rename…", action: onEditName)
+                if entry.customName != nil {
+                    Button("Remove Name", action: onRemoveName)
+                }
+            }
             Divider()
             Button("Remove from History", role: .destructive, action: onDelete)
         }

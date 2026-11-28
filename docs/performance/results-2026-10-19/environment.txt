@@ -1,0 +1,84 @@
+2026-10-19T22:10:28Z
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+arm64
+Apple M4 Pro
+51539607552
+Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+Target: arm64-apple-macosx27.0.0
+Xcode 27.1
+Build version 27A9275
+7c4db8652046590afe0d9de2a0d5e90863901b2a
+ M LDClipboard.xcodeproj/project.pbxproj
+ M Makefile
+ M README.md
+ M Sources/LDClipboard/ClipboardAppModel.swift
+ M Sources/LDClipboard/ClipboardSettings.swift
+ M Sources/LDClipboard/LDClipboardApp.swift
+ M Sources/LDClipboard/Models/ClipboardEntry.swift
+ M Sources/LDClipboard/Services/AppPresentation.swift
+ M Sources/LDClipboard/Services/ClipboardCapture.swift
+ M Sources/LDClipboard/Services/ClipboardMonitor.swift
+ M Sources/LDClipboard/Services/HistoryStore.swift
+ M Sources/LDClipboard/Services/QuickPasteServices.swift
+ M Sources/LDClipboard/Views/ClipboardHistoryView.swift
+ M Sources/LDClipboard/Views/MenuBarPopoverView.swift
+ M Sources/LDClipboard/Views/QuickPastePanelView.swift
+ M Sources/LDClipboard/Views/SettingsView.swift
+ M Tests/LDClipboardTests/ClipboardCaptureTests.swift
+ M Tests/LDClipboardTests/ClipboardHistoryFilterTests.swift
+ M Tests/LDClipboardTests/HistoryStoreTests.swift
+?? Scripts/benchmark.sh
+?? Sources/LDClipboard/Services/ApplicationIdentityService.swift
+?? Sources/LDClipboard/Services/CapturePauseCoordinator.swift
+?? Sources/LDClipboard/Services/ClipboardSearchController.swift
+?? Sources/LDClipboard/Services/ClipboardTextService.swift
+?? Sources/LDClipboard/Services/HistoryStoreFacade.swift
+?? Sources/LDClipboard/Services/PerformanceMetrics.swift
+?? Sources/LDClipboard/Services/ShortcutConfiguration.swift
+?? Sources/LDClipboard/Services/ThumbnailCache.swift
+?? Sources/LDClipboard/Views/CustomNameEditor.swift
+?? Sources/LDClipboard/Views/ShortcutRecorderSheet.swift
+?? Tests/LDClipboardTests/ApplicationIdentityServiceTests.swift
+?? Tests/LDClipboardTests/ClipboardRowClickTests.swift
+?? Tests/LDClipboardTests/ClipboardRuntimeTests.swift
+?? Tests/LDClipboardTests/ClipboardTextServiceTests.swift
+?? Tests/LDClipboardTests/ShortcutConfigurationTests.swift
+?? Tests/LDClipboardTests/ThumbnailTests.swift
+?? docs/
+dd287d481b3d92d7e00bfa51a7317881a7f31f55ef51e5b80c817725307357a6  Sources/LDClipboard/ClipboardAppModel.swift
+a475f7ca34af38ce7750a3a6ef5c20c085979f25c43c192f33520da82bd40f79  Sources/LDClipboard/ClipboardSettings.swift
+1e4fa89ce08508c73893db042c06a9c575cd1bab4e922f4e6a88d1a97506df3d  Sources/LDClipboard/LDClipboardApp.swift
+8a3f79317afaa52694387aa296fa941f2a1c1f20ff27e6d28a873bd4af934e74  Sources/LDClipboard/Models/ClipboardEntry.swift
+f5d372182f3e59a1bf3392921848004d2c37a513f9edc354daabeec4313a29ca  Sources/LDClipboard/Services/AppPresentation.swift
+dc5ae29ac3a59f5e5c8597d36b7129e9385aefe1352a04140f8691333b7190ff  Sources/LDClipboard/Services/ApplicationIdentityService.swift
+68b6b065dd40517051e3c8d0ea302dc795ffb6a45e2765d9295d8cfff913d114  Sources/LDClipboard/Services/CapturePauseCoordinator.swift
+b206df97443e504353170d1445a6704073c973cd5f04760911ab94ebd08ab05e  Sources/LDClipboard/Services/ClipboardCapture.swift
+88b2ddca125ea50c7394aa2f47cff3d8bb87beda54910eb3455abde9f72dbd04  Sources/LDClipboard/Services/ClipboardMonitor.swift
+8480c7f5b38de5165b9ddf39d9579fd35a8433dc4de65479c60d0ba86ab2ba2d  Sources/LDClipboard/Services/ClipboardSearchController.swift
+9d970e15593f32d3ab50b3be486d4ad4319f14d6d45d54359eb2da87b7181649  Sources/LDClipboard/Services/ClipboardTextService.swift
+fe3cff167bb5e9065d05f13826c1bdce51adcab81300b7c7835a6ae1ad903890  Sources/LDClipboard/Services/HistoryStore.swift
+92dffab823ee2dd867c75ec6fdd115c9c1dc0a0f2ab253d7f2afd62359eda1b4  Sources/LDClipboard/Services/HistoryStoreFacade.swift
+81d5be980d69040d4c1e1afc4bb41657604e80fefdc948177f0596d88123e6f5  Sources/LDClipboard/Services/PerformanceMetrics.swift
+e3d926b42aa926b3aeba3563e0b988a68f716e4e14035632129a403e6125ffed  Sources/LDClipboard/Services/QuickPasteServices.swift
+f632935034fb1794e0e08e783c2fecb3c1a3aa84cd5d32e32dd41fb9e4d29269  Sources/LDClipboard/Services/ShortcutConfiguration.swift
+88439792f9365057ad48b7b50989353d2090acc09705ff5040505ff3f626fcdb  Sources/LDClipboard/Services/ThumbnailCache.swift
+8ce03300d766c38aae2ade2635c480f5ea520257ae7b87f0b67292a14ce7e6b0  Sources/LDClipboard/Views/ClipboardHistoryView.swift
+afdfd8fb895fb8ace8a2b3f5310c29d0a5acc8cec16e9bb3ff9cff43238b0c6d  Sources/LDClipboard/Views/ClipboardTheme.swift
+c2e549c29c68c0056beb5ea1928e92389267557397cc239ca26ee6d52954343a  Sources/LDClipboard/Views/CustomNameEditor.swift
+b61205d441e2ee98af07a98a415ea018395493083adedf22e29394833f680f51  Sources/LDClipboard/Views/MenuBarPopoverView.swift
+09755db7300d261a346663b34e27b037336ae98536e099fe28ea005cbfe5b21a  Sources/LDClipboard/Views/QuickPastePanelView.swift
+0144b0173fb1679d5552d2b2f83554094d43b4cd9eea8951683e1751344577f9  Sources/LDClipboard/Views/SettingsView.swift
+e6cb0b0a204784da57d50c3806303269daf369072a6a36a92297894070a3402e  Sources/LDClipboard/Views/ShortcutRecorderSheet.swift
+5ccb6952941327fcdd3445f668c8f38acb505a78d5c88f151ced8b43decaa3b8  Tests/LDClipboardTests/ApplicationIdentityServiceTests.swift
+15d7b33e698e3da430aa995cb4c78399edaf4461028053e97a35f37b69d43e42  Tests/LDClipboardTests/ClipboardCaptureTests.swift
+1cccad215b14f2c3f15a7eb4c8ceec067f90393ff3266b3c9e5f0106e368c856  Tests/LDClipboardTests/ClipboardHistoryFilterTests.swift
+0fec69b637902c6409e070284d40fa8b7ec882fb43ece39992cb78f0c3bccd7a  Tests/LDClipboardTests/ClipboardRowClickTests.swift
+a49e866bf9851a0b874ee6602badf99d09163f43f3c85ad9c1c0ba49b99bde84  Tests/LDClipboardTests/ClipboardRuntimeTests.swift
+9618c38c89a5858069eb2500d085e9296e668a2b3246148b1718ba5d6120381b  Tests/LDClipboardTests/ClipboardTextServiceTests.swift
+593ef8fb62b8e6e992aead06aa7c3bfb176c8413cbe1ecdc70d3f71b77f5c89c  Tests/LDClipboardTests/HistoryStoreTests.swift
+05a284379e67099c393906b1dde7edda22a197b735d39676f4b91c53c043a613  Tests/LDClipboardTests/ShortcutConfigurationTests.swift
+6f96cbb4cce0912232fd6a2592a9e9e9f49a2d5a51dbd143943e1736920154c1  Tests/LDClipboardTests/ThumbnailTests.swift
+90d621afa9b403541f863cf7fe888cf7fd6444207c9cf3963f2fb9dc4b81b398  Makefile
+7994812e22f53faa9bce94a2de565c677a88385f798d5768738de20cd367faf7  Package.swift

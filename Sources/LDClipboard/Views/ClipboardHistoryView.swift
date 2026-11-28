@@ -4,21 +4,44 @@ import SwiftUI
 struct ClipboardHistoryView: View {
     @ObservedObject var history: HistoryStore
     @ObservedObject var settings: ClipboardSettings
-    let onUse: (ClipboardEntry) -> QuickPasteFeedback
+    let onUse: (ClipboardEntry, PasteMode) async -> QuickPasteFeedback
+    let onOwnClipboardWrite: (Int) -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var presentation: PresentationActivity
+    @StateObject private var searchController = ClipboardSearchController()
     @State private var query = ""
     @State private var typeFilter: ClipboardHistoryTypeFilter = .all
+    @State private var pinnedOnly = false
     @State private var selectedEntryID: ClipboardEntry.ID?
+    @State private var selectionFallbackIndex = 0
+    @State private var shouldScrollToSelection = true
+    @State private var isPreparingPaste = false
     @State private var isConfirmingClear = false
+    @State private var nameEditingEntry: ClipboardEntry?
     @State private var feedback: String?
     @State private var keyboardMonitor: Any?
 
+    init(history: HistoryStore, settings: ClipboardSettings,
+         onUse: @escaping (ClipboardEntry, PasteMode) async -> QuickPasteFeedback,
+         onOwnClipboardWrite: @escaping (Int) -> Void,
+         searchController: ClipboardSearchController = ClipboardSearchController()) {
+        self.history = history
+        self.settings = settings
+        self.onUse = onUse
+        self.onOwnClipboardWrite = onOwnClipboardWrite
+        _searchController = StateObject(wrappedValue: searchController)
+    }
+
     private var filteredEntries: [ClipboardEntry] {
-        ClipboardHistoryFilter.entries(history.entries, matching: query, kind: typeFilter.kind)
+        searchController.filteredEntries
     }
 
     private var selectedEntry: ClipboardEntry? {
         filteredEntries.first { $0.id == selectedEntryID }
+    }
+
+    private var selectedIndex: Int? {
+        filteredEntries.firstIndex { $0.id == selectedEntryID }
     }
 
     var body: some View {
@@ -41,18 +64,60 @@ struct ClipboardHistoryView: View {
         .frame(minWidth: 720, minHeight: 480)
         .background(ClipboardTheme.historyCanvas(for: colorScheme))
         .onAppear {
-            try? history.refreshFileAvailability()
-            selectedEntryID = selectedEntryID ?? filteredEntries.first?.id
+            Task { try? await history.refreshFileAvailability() }
+            refreshSearch()
             installKeyboardMonitor()
         }
-        .onDisappear(perform: removeKeyboardMonitor)
+        .onDisappear {
+            removeKeyboardMonitor()
+            searchController.cancel()
+        }
+        .onReceive(presentation.$isActive) { active in
+            if active {
+                refreshSearch()
+                installKeyboardMonitor()
+            } else {
+                removeKeyboardMonitor()
+                searchController.cancel()
+            }
+        }
+        .onReceive(history.$entries) { entries in
+            guard presentation.isActive else { return }
+            refreshSearch(entries: entries)
+        }
         .onChange(of: query) { _ in
-            selectedEntryID = filteredEntries.first?.id
+            shouldScrollToSelection = true
+            selectionFallbackIndex = 0
+            refreshSearch()
             feedback = nil
         }
         .onChange(of: typeFilter) { _ in
-            selectedEntryID = filteredEntries.first?.id
+            shouldScrollToSelection = true
+            selectionFallbackIndex = 0
+            refreshSearch()
             feedback = nil
+        }
+        .onChange(of: pinnedOnly) { _ in
+            shouldScrollToSelection = true
+            selectionFallbackIndex = 0
+            refreshSearch()
+            feedback = nil
+        }
+        .onChange(of: searchController.matchingIDs) { ids in
+            if searchController.isSearching { return }
+            if let selectedEntryID, ids.contains(selectedEntryID) { return }
+            selectedEntryID = ids.isEmpty ? nil : ids[min(selectionFallbackIndex, ids.count - 1)]
+            shouldScrollToSelection = true
+        }
+        .sheet(item: $nameEditingEntry) { entry in
+            CustomNameEditor(entry: entry) { name in
+                do {
+                    try await history.setCustomName(name, for: entry.id)
+                    return nil
+                } catch {
+                    return error.localizedDescription
+                }
+            }
         }
     }
 
@@ -152,6 +217,27 @@ struct ClipboardHistoryView: View {
             .padding(.vertical, 2)
             .background(ClipboardTheme.historyControl(for: colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityLabel("Filter by type")
+
+            Button {
+                pinnedOnly.toggle()
+            } label: {
+                Label("Pinned", systemImage: pinnedOnly ? "pin.fill" : "pin")
+                    .font(.caption)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 5)
+                    .background(ClipboardTheme.historyControl(for: colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(pinnedOnly ? ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme) : .secondary)
+            .accessibilityLabel("Pinned only")
+            .accessibilityValue(pinnedOnly ? "On" : "Off")
+            if searchController.isSearching {
+                ProgressView().controlSize(.small).accessibilityLabel("Searching")
+            } else if searchController.hasIncompleteContent {
+                Image(systemName: "exclamationmark.magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .help("Some saved content could not be searched.")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -168,8 +254,7 @@ struct ClipboardHistoryView: View {
                 .padding(.bottom, 7)
 
             if filteredEntries.isEmpty {
-                EmptyHistoryView(compact: true)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                emptyListState
             } else {
                 ScrollViewReader { scrollView in
                     ScrollView {
@@ -179,13 +264,19 @@ struct ClipboardHistoryView: View {
                                     entry: entry,
                                     thumbnailURL: history.thumbnailURL(for: entry),
                                     isSelected: entry.id == selectedEntryID,
-                                    onSelect: { selectedEntryID = entry.id },
-                                    onUse: { use(entry) },
+                                    isPreparingPaste: isPreparingPaste,
+                                    onSelect: {
+                                        shouldScrollToSelection = false
+                                        selectedEntryID = entry.id
+                                    },
+                                    onUse: { mode in use(entry, mode: mode) },
                                     onCopy: { copy(entry) },
                                     onOpenURL: { ClipboardEntryActions.openURL(for: entry) },
                                     onRevealFile: { ClipboardEntryActions.revealFile(for: entry) },
                                     onTogglePin: { togglePin(entry) },
                                     onDelete: { delete(entry) },
+                                    onEditName: { nameEditingEntry = entry },
+                                    onRemoveName: { removeCustomName(entry) },
                                     colorTheme: settings.colorTheme
                                 )
                                 .id(entry.id)
@@ -195,7 +286,7 @@ struct ClipboardHistoryView: View {
                         .padding(.bottom, 8)
                     }
                     .onChange(of: selectedEntryID) { entryID in
-                        guard let entryID else { return }
+                        guard shouldScrollToSelection, let entryID else { return }
                         withAnimation(.easeInOut(duration: 0.16)) {
                             scrollView.scrollTo(entryID, anchor: .center)
                         }
@@ -205,6 +296,44 @@ struct ClipboardHistoryView: View {
         }
         .frame(width: 286)
         .background(ClipboardTheme.historySurface(for: colorScheme))
+    }
+
+    @ViewBuilder
+    private var emptyListState: some View {
+        if searchController.isSearching {
+            VStack(spacing: 8) {
+                ProgressView()
+                Text("Searching saved content…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if pinnedOnly && !history.entries.contains(where: \.isPinned) {
+            VStack(spacing: 8) {
+                Label("No pinned items yet", systemImage: "pin")
+                Text("Use an item’s context menu to pin it.")
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(.secondary)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if pinnedOnly || !query.isEmpty || !history.entries.isEmpty {
+            VStack(spacing: 8) {
+                Text("No matching items")
+                if searchController.hasIncompleteContent {
+                    Text("Some saved content could not be searched.")
+                        .font(.caption)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .foregroundStyle(.secondary)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            EmptyHistoryView(compact: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     @ViewBuilder
@@ -220,7 +349,7 @@ struct ClipboardHistoryView: View {
                             colorTheme: settings.colorTheme
                         )
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(selectedEntry.preview.title)
+                            Text(selectedEntry.displayTitle)
                                 .font(.headline)
                                 .lineLimit(2)
                             Text(selectedEntry.source?.name ?? selectedEntry.kind.localizedName)
@@ -251,6 +380,21 @@ struct ClipboardHistoryView: View {
                         Button("Copy to Clipboard") { copy(selectedEntry) }
                             .buttonStyle(.borderedProminent)
                             .tint(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
+                            .disabled(isPreparingPaste || searchController.isSearching)
+                        Button("Paste as Plain Text") { use(selectedEntry, mode: .plainText) }
+                            .buttonStyle(.bordered)
+                            .disabled(isPreparingPaste || searchController.isSearching || !supportsPlainText(selectedEntry))
+                        if selectedEntry.isPinned || selectedEntry.customName != nil {
+                            Button(selectedEntry.customName == nil ? "Set Name…" : "Rename…") {
+                                nameEditingEntry = selectedEntry
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isPreparingPaste || searchController.isSearching)
+                        }
+                        if selectedEntry.customName != nil {
+                            Button("Remove Name") { removeCustomName(selectedEntry) }
+                                .buttonStyle(.bordered)
+                        }
                         if selectedEntry.kind == .url {
                             Button("Open Link") { ClipboardEntryActions.openURL(for: selectedEntry) }
                                 .buttonStyle(.bordered)
@@ -267,6 +411,10 @@ struct ClipboardHistoryView: View {
                         Text(feedback)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                    if isPreparingPaste {
+                        ProgressView("Preparing paste…")
+                            .font(.caption)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,63 +452,130 @@ struct ClipboardHistoryView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
-            Label("Clipboard History", systemImage: "clipboard")
-            Spacer()
-            Button("Clear All") {
-                isConfirmingClear = true
+        VStack(spacing: 0) {
+            if let pending = history.pendingDeletion {
+                HStack(spacing: 10) {
+                    Text("Item removed")
+                    Spacer()
+                    Button("Undo") { undoDeletion() }
+                }
+                .font(.callout)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(ClipboardTheme.historySurface(for: colorScheme))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Item removed: \(pending.entry.displayTitle)")
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
-            .disabled(history.entries.isEmpty)
-            Divider().frame(height: 14)
-            Text("↑↓ navigate  ·  ↵ paste  ·  ⌃⇧X clear all")
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            if selectedEntry == nil, feedback == "Item restored to history" {
+                Label("Item restored to history", systemImage: "arrow.uturn.backward")
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(ClipboardTheme.historySurface(for: colorScheme))
+            }
+            if let maintenanceError = history.maintenanceError {
+                Text(maintenanceError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 4)
+            }
+            HStack(spacing: 12) {
+                Label("Clipboard History", systemImage: "clipboard")
+                Spacer()
+                Button("Clear All") {
+                    isConfirmingClear = true
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(ClipboardTheme.accent(for: settings.colorTheme, colorScheme: colorScheme))
+                .disabled(history.entries.isEmpty)
+                Divider().frame(height: 14)
+                Text("↑↓ navigate  ·  ↵ paste  ·  ⌃⇧X clear all")
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .font(.caption)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(ClipboardTheme.historySurface(for: colorScheme))
         }
-        .font(.caption)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(ClipboardTheme.historySurface(for: colorScheme))
+    }
+
+    private func undoDeletion() {
+        Task { @MainActor in
+            do {
+                let restored = try await history.undoLastDeletion()
+                selectedEntryID = restored.id
+                shouldScrollToSelection = true
+                feedback = "Item restored to history"
+            } catch {
+                feedback = error.localizedDescription
+            }
+        }
     }
 
     private func copy(_ entry: ClipboardEntry) {
-        do {
-            try ClipboardPasteboardService.write(entry, from: history)
-            try history.recordPaste(for: entry.id)
-            feedback = "Content copied to the clipboard"
-        } catch {
-            feedback = error.localizedDescription
+        Task { @MainActor in
+            do {
+                let changeCount = try await ClipboardPasteboardService.write(entry, from: history)
+                onOwnClipboardWrite(changeCount)
+                try await history.recordPaste(for: entry.id)
+                feedback = "Content copied to the clipboard"
+            } catch {
+                feedback = error.localizedDescription
+            }
         }
     }
 
-    private func use(_ entry: ClipboardEntry) {
-        feedback = onUse(entry).message
+    private func use(_ entry: ClipboardEntry, mode: PasteMode = .original) {
+        guard !isPreparingPaste, !searchController.isSearching else { return }
+        isPreparingPaste = true
+        Task { @MainActor in
+            let result = await onUse(entry, mode)
+            feedback = result.message
+            isPreparingPaste = false
+        }
     }
 
     private func togglePin(_ entry: ClipboardEntry) {
-        do {
-            try history.setPinned(!entry.isPinned, for: entry.id)
-        } catch {
-            feedback = error.localizedDescription
+        Task { @MainActor in
+            selectionFallbackIndex = selectedIndex ?? 0
+            do {
+                try await history.setPinned(!entry.isPinned, for: entry.id)
+            } catch {
+                feedback = error.localizedDescription
+            }
+        }
+    }
+
+    private func removeCustomName(_ entry: ClipboardEntry) {
+        Task { @MainActor in
+            do {
+                try await history.setCustomName(nil, for: entry.id)
+                feedback = nil
+            } catch {
+                feedback = error.localizedDescription
+            }
         }
     }
 
     private func delete(_ entry: ClipboardEntry) {
-        let deletedIndex = filteredEntries.firstIndex { $0.id == entry.id }
-        do {
-            try history.delete(entry.id)
-            if selectedEntryID == entry.id {
-                guard !filteredEntries.isEmpty else {
-                    selectedEntryID = nil
-                    feedback = "Item removed from history"
-                    return
+        Task { @MainActor in
+            let deletedIndex = filteredEntries.firstIndex { $0.id == entry.id }
+            do {
+                try await history.deleteWithUndo(entry.id)
+                if selectedEntryID == entry.id {
+                    guard !filteredEntries.isEmpty else {
+                        selectedEntryID = nil
+                        return
+                    }
+                    selectedEntryID = filteredEntries[min(deletedIndex ?? 0, filteredEntries.count - 1)].id
                 }
-                selectedEntryID = filteredEntries[min(deletedIndex ?? 0, filteredEntries.count - 1)].id
+            } catch {
+                feedback = error.localizedDescription
             }
-            feedback = "Item removed from history"
-        } catch {
-            feedback = error.localizedDescription
         }
     }
 
@@ -371,17 +586,20 @@ struct ClipboardHistoryView: View {
     }
 
     private func deleteAllEntries() {
-        do {
-            try history.clearHistory(keepingPinned: false)
-            selectedEntryID = nil
-            feedback = "History cleared"
-        } catch {
-            feedback = error.localizedDescription
+        Task { @MainActor in
+            do {
+                try await history.clearHistory(keepingPinned: false)
+                selectedEntryID = nil
+                feedback = "History cleared"
+            } catch {
+                feedback = error.localizedDescription
+            }
         }
     }
 
     private func moveSelection(_ direction: MoveCommandDirection) {
         guard !filteredEntries.isEmpty else { return }
+        shouldScrollToSelection = true
         guard let currentIndex = filteredEntries.firstIndex(where: { $0.id == selectedEntryID }) else {
             selectedEntryID = direction == .up ? filteredEntries.last?.id : filteredEntries.first?.id
             feedback = nil
@@ -404,6 +622,16 @@ struct ClipboardHistoryView: View {
         use(selectedEntry)
     }
 
+    private func refreshSearch(entries: [ClipboardEntry]? = nil) {
+        searchController.update(
+            entries: entries ?? history.entries,
+            history: history,
+            query: query,
+            kind: typeFilter.kind,
+            pinnedOnly: pinnedOnly
+        )
+    }
+
     private func installKeyboardMonitor() {
         guard keyboardMonitor == nil else { return }
         keyboardMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -415,6 +643,16 @@ struct ClipboardHistoryView: View {
             if isConfirmingClear {
                 return event
             }
+            if nameEditingEntry != nil { return event }
+
+            if event.keyCode == 6, modifiers == .command,
+               event.window?.identifier?.rawValue == "historyWindow",
+               history.pendingDeletion != nil,
+               nameEditingEntry == nil,
+               !isTextEditing(event) {
+                undoDeletion()
+                return nil
+            }
 
             if event.keyCode == 7, modifiers == [.control, .shift], !history.entries.isEmpty {
                 isConfirmingClear = true
@@ -423,6 +661,14 @@ struct ClipboardHistoryView: View {
 
             if event.keyCode == 7, modifiers == .control, selectedEntryID != nil {
                 deleteSelectedEntry()
+                return nil
+            }
+
+            if modifiers == [.shift], [36, 76].contains(event.keyCode) {
+                guard !searchController.isSearching,
+                      let selectedEntry,
+                      supportsPlainText(selectedEntry) else { return nil }
+                use(selectedEntry, mode: .plainText)
                 return nil
             }
 
@@ -448,19 +694,27 @@ struct ClipboardHistoryView: View {
         NSEvent.removeMonitor(keyboardMonitor)
         self.keyboardMonitor = nil
     }
+
+    private func isTextEditing(_ event: NSEvent) -> Bool {
+        guard let window = event.window else { return false }
+        return window.firstResponder is NSTextView || window.firstResponder is NSTextField
+    }
 }
 
 struct ClipboardHistoryRow: View {
     let entry: ClipboardEntry
     let thumbnailURL: URL?
     let isSelected: Bool
+    let isPreparingPaste: Bool
     let onSelect: () -> Void
-    let onUse: () -> Void
+    let onUse: (PasteMode) -> Void
     let onCopy: () -> Void
     let onOpenURL: () -> Void
     let onRevealFile: () -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
+    let onEditName: () -> Void
+    let onRemoveName: () -> Void
     let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
@@ -470,7 +724,7 @@ struct ClipboardHistoryRow: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 7) {
-                    Text(entry.preview.title)
+                    Text(entry.displayTitle)
                         .font(.caption.weight(.medium))
                         .lineLimit(1)
                     if entry.isPinned {
@@ -490,8 +744,10 @@ struct ClipboardHistoryRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
         .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .onTapGesture(perform: onSelect)
-        .onTapGesture(count: 2, perform: onUse)
+        .overlay {
+            ClipboardRowClickHandler(onSelect: onSelect, onUse: { onUse(.original) })
+                .accessibilityHidden(true)
+        }
         .contextMenu {
             contextActions
         }
@@ -508,6 +764,8 @@ struct ClipboardHistoryRow: View {
     @ViewBuilder
     private var contextActions: some View {
         Button("Copy to Clipboard", action: onCopy)
+        Button("Paste as Plain Text", action: { onUse(.plainText) })
+            .disabled(isPreparingPaste || !supportsPlainText(entry))
         if entry.kind == .url {
             Button("Open Link", action: onOpenURL)
         }
@@ -516,6 +774,12 @@ struct ClipboardHistoryRow: View {
                 .disabled(!file.isAvailable)
         }
         Button(entry.isPinned ? "Unpin" : "Pin", action: onTogglePin)
+        if entry.isPinned || entry.customName != nil {
+            Button(entry.customName == nil ? "Set Name…" : "Rename…", action: onEditName)
+            if entry.customName != nil {
+                Button("Remove Name", action: onRemoveName)
+            }
+        }
         Divider()
         Button("Remove from History", role: .destructive, action: onDelete)
     }
@@ -537,6 +801,51 @@ struct ClipboardHistoryRow: View {
     }
 }
 
+func supportsPlainText(_ entry: ClipboardEntry) -> Bool {
+    entry.kind == .text || entry.kind == .url
+}
+
+private struct ClipboardRowClickHandler: NSViewRepresentable {
+    let onSelect: () -> Void
+    let onUse: () -> Void
+
+    func makeNSView(context: Context) -> ClipboardRowClickView {
+        let view = ClipboardRowClickView()
+        updateNSView(view, context: context)
+        return view
+    }
+
+    func updateNSView(_ view: ClipboardRowClickView, context: Context) {
+        view.onSelect = onSelect
+        view.onUse = onUse
+    }
+}
+
+final class ClipboardRowClickView: NSView {
+    var onSelect: () -> Void = {}
+    var onUse: () -> Void = {}
+    private var isDoubleClick = false
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        // AppKit counts clicks using the system's double-click settings.
+        // Selection happens immediately, without waiting for another click.
+        isDoubleClick = event.clickCount == 2
+        onSelect()
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        isDoubleClick = false
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let shouldUse = isDoubleClick && visibleRect.contains(convert(event.locationInWindow, from: nil))
+        isDoubleClick = false
+        if shouldUse { onUse() }
+    }
+}
+
 struct ClipboardEntryArtwork: View {
     let entry: ClipboardEntry
     let thumbnailURL: URL?
@@ -544,10 +853,12 @@ struct ClipboardEntryArtwork: View {
     let colorTheme: ClipboardColorTheme
     @Environment(\.colorScheme) private var colorScheme
 
+    @State private var loadedImage: NSImage?
+    @State private var loadedURL: URL?
+
     var body: some View {
         Group {
-            if let thumbnailURL,
-               let image = NSImage(contentsOf: thumbnailURL) {
+            if loadedURL == thumbnailURL, let image = loadedImage {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
@@ -558,6 +869,13 @@ struct ClipboardEntryArtwork: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(ClipboardTheme.previewBackground(for: colorScheme))
             }
+        }
+        .task(id: thumbnailURL) {
+            loadedImage = nil
+            loadedURL = nil
+            guard let thumbnailURL, let image = await ThumbnailCache.shared.image(at: thumbnailURL), !Task.isCancelled else { return }
+            loadedImage = NSImage(cgImage: image, size: .zero)
+            loadedURL = thumbnailURL
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size > 40 ? 10 : 7, style: .continuous))
@@ -587,25 +905,30 @@ enum ClipboardHistoryFilter {
     static func entries(
         _ entries: [ClipboardEntry],
         matching query: String,
-        kind: ClipboardEntryKind? = nil
+        kind: ClipboardEntryKind? = nil,
+        pinnedOnly: Bool = false
     ) -> [ClipboardEntry] {
         let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let kindFilteredEntries = kind.map { selectedKind in
             entries.filter { $0.kind == selectedKind || (selectedKind == .file && $0.kind == .pdf) }
         } ?? entries
-        guard !normalizedQuery.isEmpty else { return kindFilteredEntries }
-        return kindFilteredEntries.filter { entry in
-            [
-                entry.preview.title,
-                entry.preview.subtitle,
-                entry.preview.textExcerpt,
-                entry.source?.name,
-                entry.files.map(\.displayName).joined(separator: " "),
-                entry.files.map(\.url.path).joined(separator: " ")
-            ]
-            .compactMap { $0 }
-            .contains { $0.localizedCaseInsensitiveContains(normalizedQuery) }
-        }
+        let pinnedFilteredEntries = pinnedOnly ? kindFilteredEntries.filter(\.isPinned) : kindFilteredEntries
+        guard !normalizedQuery.isEmpty else { return pinnedFilteredEntries }
+        return pinnedFilteredEntries.filter { metadataMatches($0, query: normalizedQuery) }
+    }
+
+    static func metadataMatches(_ entry: ClipboardEntry, query: String) -> Bool {
+        [
+            entry.customName,
+            entry.preview.title,
+            entry.preview.subtitle,
+            entry.preview.textExcerpt,
+            entry.source?.name,
+            entry.files.map(\.displayName).joined(separator: " "),
+            entry.files.map(\.url.path).joined(separator: " ")
+        ]
+        .compactMap { $0 }
+        .contains { $0.localizedCaseInsensitiveContains(query) }
     }
 }
 

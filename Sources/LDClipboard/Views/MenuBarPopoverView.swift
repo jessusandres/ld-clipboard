@@ -5,6 +5,8 @@ struct MenuBarPopoverView: View {
     @ObservedObject var history: HistoryStore
     @ObservedObject var monitor: ClipboardMonitor
     @ObservedObject var settings: ClipboardSettings
+    let onPauseCapture: (TimeInterval) -> Void
+    let onResumeCapture: () -> Void
     let onOpenHistory: () -> Void
     let onOpenSettings: () -> Void
     @Environment(\.colorScheme) private var colorScheme
@@ -35,6 +37,11 @@ struct MenuBarPopoverView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
+
+            captureControls
+            if let notice = monitor.captureNotice {
+                Text(notice).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 14)
+            }
 
             Divider()
 
@@ -92,6 +99,40 @@ struct MenuBarPopoverView: View {
         .background(ClipboardTheme.surface(for: colorScheme))
         .preferredColorScheme(settings.appearance.colorScheme)
     }
+
+    @ViewBuilder
+    private var captureControls: some View {
+        HStack(spacing: 8) {
+            if !settings.isCaptureEnabled {
+                Label("Capture is off", systemImage: "pause.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            } else if let pauseEnd = settings.capturePausedUntil, pauseEnd > .now {
+                Label("Paused until \(pauseEnd.formatted(date: .omitted, time: .shortened))", systemImage: "pause.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Resume Now", action: onResumeCapture)
+                    .font(.caption)
+                    .buttonStyle(.plain)
+            } else {
+                Label("Saving copied content", systemImage: "record.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Menu("Pause…") {
+                    Button("Pause for 5 Minutes") { onPauseCapture(5 * 60) }
+                    Button("Pause for 15 Minutes") { onPauseCapture(15 * 60) }
+                    Button("Pause for 1 Hour") { onPauseCapture(60 * 60) }
+                }
+                .font(.caption)
+                .disabled(!settings.isCaptureEnabled)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
 }
 
 private struct CompactClipboardEntryRow: View {
@@ -105,7 +146,7 @@ private struct CompactClipboardEntryRow: View {
             ClipboardEntryArtwork(entry: entry, thumbnailURL: thumbnailURL, size: 34, colorTheme: colorTheme)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.preview.title)
+                Text(entry.displayTitle)
                     .font(.callout.weight(.medium))
                     .lineLimit(1)
                 Text(entry.preview.subtitle ?? entry.source?.name ?? entry.kind.localizedName)

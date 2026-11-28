@@ -15,6 +15,7 @@ struct ClipboardEntry: Codable, Identifiable, Hashable, Sendable {
     var lastPastedAt: Date?
     var pasteCount: Int
     var isPinned: Bool
+    var customName: String? = nil
     var kind: ClipboardEntryKind
     var preview: ClipboardPreview
     var source: ClipboardSource?
@@ -23,6 +24,10 @@ struct ClipboardEntry: Codable, Identifiable, Hashable, Sendable {
     var skippedTypeIdentifiers: [String]
     var fingerprint: String
     var totalSizeBytes: Int
+
+    var displayTitle: String {
+        customName ?? preview.title
+    }
 
     mutating func recordPaste(at date: Date = .now) {
         lastPastedAt = date

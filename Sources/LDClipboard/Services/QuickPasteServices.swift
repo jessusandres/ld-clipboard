@@ -10,6 +10,7 @@ enum QuickPasteFeedback: Equatable {
     case copied
     case copiedNeedsPermission
     case deleted
+    case restored
     case cleared
     case failed(String)
 
@@ -19,6 +20,7 @@ enum QuickPasteFeedback: Equatable {
         case .copied: "Content copied; press ⌘V to paste"
         case .copiedNeedsPermission: "Content copied. Enable Accessibility to paste automatically."
         case .deleted: "Item removed from history"
+        case .restored: "Item restored to history"
         case .cleared: "History cleared"
         case let .failed(message): message
         }
@@ -31,17 +33,34 @@ enum QuickPasteFeedback: Equatable {
 
 enum ClipboardPasteboardService {
     @MainActor
-    static func write(_ entry: ClipboardEntry, from history: HistoryStore) throws {
-        let pasteboard = NSPasteboard.general
+    @discardableResult
+    static func write(
+        _ entry: ClipboardEntry,
+        from history: HistoryStore,
+        mode: PasteMode = .original,
+        plainText: String? = nil,
+        pasteboard: NSPasteboard = .general
+    ) async throws -> Int {
+        let span = PerformanceSpan("paste.prepare", bytes: entry.totalSizeBytes)
+        defer { span.end() }
+        let representations = mode == .original ? try await history.snapshotRepresentations(for: entry) : []
+        try Task.checkCancellation()
         let item = NSPasteboardItem()
-        for representation in entry.representations {
-            let data = try history.data(for: representation)
-            item.setData(data, forType: NSPasteboard.PasteboardType(representation.typeIdentifier))
+        switch mode {
+        case .original:
+            for representation in representations {
+                item.setData(representation.data, forType: NSPasteboard.PasteboardType(representation.typeIdentifier))
+            }
+        case .plainText:
+            guard entry.kind == .text || entry.kind == .url else { throw ClipboardPasteError.notTextContent }
+            guard let plainText else { throw ClipboardPasteError.textUnavailable }
+            item.setString(plainText, forType: .string)
         }
         pasteboard.clearContents()
         guard pasteboard.writeObjects([item]) else {
             throw ClipboardPasteError.couldNotWrite
         }
+        return pasteboard.changeCount
     }
 
     static func canPostEvents() -> Bool {
@@ -74,10 +93,14 @@ enum ClipboardPasteboardService {
 
 enum ClipboardPasteError: LocalizedError {
     case couldNotWrite
+    case notTextContent
+    case textUnavailable
 
     var errorDescription: String? {
         switch self {
         case .couldNotWrite: "Could not restore the clipboard content."
+        case .notTextContent: "This item does not contain text that can be pasted without formatting."
+        case .textUnavailable: "Could not read the saved text. The clipboard was not changed."
         }
     }
 }
@@ -136,8 +159,8 @@ enum LoginItemService {
     }
 }
 
-final class GlobalHotKeyManager {
-    private static let identifier = EventHotKeyID(signature: 0x4C444350, id: 1) // LDCP
+final class GlobalHotKeyManager: QuickPasteShortcutRegistering {
+    private static let signature: OSType = 0x4C444350 // LDCP
     private static let eventHandler: EventHandlerUPP = { _, event, userData in
         guard let event, let userData else { return noErr }
         let manager = Unmanaged<GlobalHotKeyManager>.fromOpaque(userData).takeUnretainedValue()
@@ -145,50 +168,80 @@ final class GlobalHotKeyManager {
     }
 
     var onPressed: (() -> Void)?
+    private(set) var activeConfiguration: ShortcutConfiguration?
     private var hotKeyReference: EventHotKeyRef?
+    private var activeIdentifier: EventHotKeyID?
+    private var retiredHotKeyReferences: [EventHotKeyRef] = []
     private var eventHandlerReference: EventHandlerRef?
+    private var nextIdentifier: UInt32 = 1
 
     deinit {
         unregister()
     }
 
-    func register() throws {
-        guard hotKeyReference == nil else { return }
-        var eventSpec = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard),
-            eventKind: UInt32(kEventHotKeyPressed)
-        )
-        let installStatus = InstallEventHandler(
-            GetEventDispatcherTarget(),
-            Self.eventHandler,
-            1,
-            &eventSpec,
-            Unmanaged.passUnretained(self).toOpaque(),
-            &eventHandlerReference
-        )
-        guard installStatus == noErr else { throw GlobalHotKeyError(status: installStatus) }
+    func register(_ configuration: ShortcutConfiguration) throws {
+        if configuration == activeConfiguration, hotKeyReference != nil { return }
+        if let validationError = configuration.validationError {
+            throw GlobalHotKeyError(status: OSStatus(paramErr), configuration: configuration, detail: validationError)
+        }
+        if eventHandlerReference == nil {
+            var eventSpec = EventTypeSpec(
+                eventClass: OSType(kEventClassKeyboard),
+                eventKind: UInt32(kEventHotKeyPressed)
+            )
+            let installStatus = InstallEventHandler(
+                GetEventDispatcherTarget(),
+                Self.eventHandler,
+                1,
+                &eventSpec,
+                Unmanaged.passUnretained(self).toOpaque(),
+                &eventHandlerReference
+            )
+            guard installStatus == noErr else { throw GlobalHotKeyError(status: installStatus) }
+        }
 
+        let candidateIdentifier = EventHotKeyID(signature: Self.signature, id: nextIdentifier)
+        nextIdentifier &+= 1
         var reference: EventHotKeyRef?
         let registerStatus = RegisterEventHotKey(
-            UInt32(kVK_ANSI_V),
-            UInt32(cmdKey | shiftKey),
-            Self.identifier,
+            UInt32(configuration.keyCode),
+            configuration.modifiers,
+            candidateIdentifier,
             GetEventDispatcherTarget(),
             0,
             &reference
         )
         guard registerStatus == noErr else {
-            if let eventHandlerReference { RemoveEventHandler(eventHandlerReference) }
-            self.eventHandlerReference = nil
-            throw GlobalHotKeyError(status: registerStatus)
+            if hotKeyReference == nil, let eventHandlerReference {
+                RemoveEventHandler(eventHandlerReference)
+                self.eventHandlerReference = nil
+            }
+            throw GlobalHotKeyError(status: registerStatus, configuration: configuration)
         }
+
+        if let existingReference = hotKeyReference {
+            let unregisterStatus = UnregisterEventHotKey(existingReference)
+            guard unregisterStatus == noErr else {
+                if let reference, UnregisterEventHotKey(reference) != noErr {
+                    retiredHotKeyReferences.append(reference)
+                }
+                throw GlobalHotKeyError(status: unregisterStatus, configuration: configuration)
+            }
+        }
+
         hotKeyReference = reference
+        activeIdentifier = candidateIdentifier
+        activeConfiguration = configuration
     }
 
     func unregister() {
         if let hotKeyReference { UnregisterEventHotKey(hotKeyReference) }
+        for reference in retiredHotKeyReferences { UnregisterEventHotKey(reference) }
         if let eventHandlerReference { RemoveEventHandler(eventHandlerReference) }
         hotKeyReference = nil
+        activeIdentifier = nil
+        activeConfiguration = nil
+        retiredHotKeyReferences.removeAll()
         eventHandlerReference = nil
     }
 
@@ -203,7 +256,9 @@ final class GlobalHotKeyManager {
             nil,
             &receivedIdentifier
         )
-        guard status == noErr, receivedIdentifier.signature == Self.identifier.signature else { return status }
+        guard status == noErr,
+              receivedIdentifier.signature == Self.signature,
+              receivedIdentifier.id == activeIdentifier?.id else { return status }
         // GetEventDispatcherTarget entrega este evento en el run loop principal de la app.
         onPressed?()
         return noErr
@@ -212,14 +267,21 @@ final class GlobalHotKeyManager {
 
 struct GlobalHotKeyError: LocalizedError {
     let status: OSStatus
+    var configuration: ShortcutConfiguration? = nil
+    var detail: String? = nil
 
     var errorDescription: String? {
-        "Could not register ⌘⇧V (code \(status))."
+        if let detail { return detail }
+        let shortcut = configuration?.spokenDescription ?? "shortcut"
+        return "Could not register \(shortcut) (code \(status))."
     }
 }
 
 @MainActor
 final class QuickPastePanelCoordinator {
+    private let presentWindow: (@MainActor (NSWindow) -> Void)?
+
+    init(presentWindow: (@MainActor (NSWindow) -> Void)? = nil) { self.presentWindow = presentWindow }
     private var panel: NSPanel?
     private let panelContentSize = NSSize(width: 760, height: 480)
 
@@ -228,11 +290,14 @@ final class QuickPastePanelCoordinator {
         settings: ClipboardSettings,
         destination: NSRunningApplication?,
         colorScheme: ColorScheme?,
-        onUse: @escaping (ClipboardEntry) -> QuickPasteFeedback,
+        onUse: @escaping (ClipboardEntry, PasteMode) async -> QuickPasteFeedback,
+        onOwnClipboardWrite: @escaping (Int) -> Void,
         onRequestPermission: @escaping () -> Void
     ) {
         dismiss()
-        let panel = NSPanel(
+        let span = PerformanceSpan("panel.present")
+        defer { span.end() }
+        let panel = QuickPastePanel(
             contentRect: NSRect(origin: .zero, size: panelContentSize),
             styleMask: [.titled, .fullSizeContentView, .utilityWindow],
             backing: .buffered,
@@ -253,24 +318,43 @@ final class QuickPastePanelCoordinator {
             settings: settings,
             destinationName: destination?.localizedName,
             onUse: onUse,
+            onOwnClipboardWrite: onOwnClipboardWrite,
             onOpenURL: ClipboardEntryActions.openURL,
             onRevealFile: ClipboardEntryActions.revealFile,
             onRequestPermission: onRequestPermission,
             onDismiss: { [weak self] in self?.dismiss() },
             onQuit: { NSApplication.shared.terminate(nil) }
         )
+        .environmentObject(panel.activity)
         .preferredColorScheme(colorScheme)
         .frame(width: panelContentSize.width, height: panelContentSize.height)
         panel.contentViewController = NSHostingController(rootView: view)
         panel.setContentSize(panelContentSize)
         panel.center()
         self.panel = panel
-        NSApp.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
+        if let presentWindow { presentWindow(panel) }
+        else {
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+        }
     }
 
     func dismiss() {
         panel?.orderOut(nil)
         panel = nil
+    }
+}
+
+private final class QuickPastePanel: NSPanel {
+    let activity = PresentationActivity()
+    override func orderOut(_ sender: Any?) {
+        activity.isActive = false
+        super.orderOut(sender)
+        contentViewController = nil
+    }
+    override func close() {
+        activity.isActive = false
+        super.close()
+        contentViewController = nil
     }
 }

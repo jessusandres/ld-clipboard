@@ -1,0 +1,13 @@
+Test Suite 'Selected tests' started at 2026-10-19 19:15:47.005.
+Test Suite 'LDClipboardTests.xctest' started at 2026-10-19 19:15:47.005.
+Test Suite 'RuntimePerformanceTests' started at 2026-10-19 19:15:47.005.
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeIdle]' started.
+RUNTIME_EVENT {"event":"begin","seconds":600,"stage":"idle","tolerance":0}
+RUNTIME_EVENT {"event":"end","polls":1333,"stage":"idle"}
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeIdle]' passed (600.084 seconds).
+Test Suite 'RuntimePerformanceTests' passed at 2026-10-19 19:25:47.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 600.084 (600.084) seconds
+Test Suite 'LDClipboardTests.xctest' passed at 2026-10-19 19:25:47.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 600.084 (600.085) seconds
+Test Suite 'Selected tests' passed at 2026-10-19 19:25:47.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 600.084 (600.085) seconds

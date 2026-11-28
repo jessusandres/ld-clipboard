@@ -1,0 +1,41 @@
+Test Suite 'Selected tests' started at 2026-10-19 23:06:10.689.
+Test Suite 'LDClipboardTests.xctest' started at 2026-10-19 23:06:10.690.
+Test Suite 'RuntimePerformanceTests' started at 2026-10-19 23:06:10.690.
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeCapture]' started.
+RUNTIME_EVENT {"event":"begin","event_index":1,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":84.257082999999994,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":2,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":73.861958999999999,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":3,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":71.876958999999999,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":4,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":71.792332999999999,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":5,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":78.626208000000005,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":6,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":78.642375000000001,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":7,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":78.682083000000006,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":8,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":75.550416999999996,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":9,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":71.985124999999996,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+RUNTIME_EVENT {"event":"begin","event_index":10,"items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":72.839957999999996,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeCapture]' passed (5.186 seconds).
+Test Suite 'RuntimePerformanceTests' passed at 2026-10-19 23:06:15.876.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.186 (5.186) seconds
+Test Suite 'LDClipboardTests.xctest' passed at 2026-10-19 23:06:15.876.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.186 (5.186) seconds
+Test Suite 'Selected tests' passed at 2026-10-19 23:06:15.876.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.186 (5.187) seconds

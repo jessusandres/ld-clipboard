@@ -1,0 +1,14 @@
+Test Suite 'Selected tests' started at 2026-10-19 20:58:16.550.
+Test Suite 'LDClipboardTests.xctest' started at 2026-10-19 20:58:16.550.
+Test Suite 'RuntimePerformanceTests' started at 2026-10-19 20:58:16.550.
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeCapture]' started.
+RUNTIME_EVENT {"event":"begin","items":20,"stage":"capture"}
+RUNTIME_EVENT {"event":"end","ms":163.48404199999999,"retained_payload_bytes":26214400,"saved_entries":1,"stage":"capture"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeCapture]' passed (0.588 seconds).
+Test Suite 'RuntimePerformanceTests' passed at 2026-10-19 20:58:17.139.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.588 (0.588) seconds
+Test Suite 'LDClipboardTests.xctest' passed at 2026-10-19 20:58:17.139.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.588 (0.588) seconds
+Test Suite 'Selected tests' passed at 2026-10-19 20:58:17.139.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.588 (0.589) seconds

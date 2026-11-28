@@ -1,0 +1,14 @@
+Test Suite 'Selected tests' started at 2026-10-19 21:47:23.402.
+Test Suite 'LDClipboardTests.xctest' started at 2026-10-19 21:47:23.402.
+Test Suite 'RuntimePerformanceTests' started at 2026-10-19 21:47:23.402.
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeSearchWithUI]' started.
+RUNTIME_EVENT {"entries":200,"event":"begin","payload_bytes":52428800,"stage":"search_ui"}
+RUNTIME_EVENT {"cached_text_bytes":33554432,"event":"end","samples_ms":[212.36349999999999,199.143125,200.862167,199.10779199999999,200.264375,200.13066599999999,200.32537500000001,198.16091700000001,198.21495899999999,200.584959,199.12187499999999,204.717792,208.08416600000001,199.726833,200.42629099999999,202.30350000000001,208.273875,200.24424999999999,198.824792,199.36029199999999,198.71674999999999,203.23583300000001,197.57400000000001,195.196708,195.40683300000001,195.69974999999999,197.123625,203.433042,200.30183299999999,198.77016699999999],"stage":"search_ui"}
+RUNTIME_EVENT {"event":"checkpoint","stage":"after_cleanup"}
+Test Case '-[LDClipboardTests.RuntimePerformanceTests testRuntimeSearchWithUI]' passed (6.508 seconds).
+Test Suite 'RuntimePerformanceTests' passed at 2026-10-19 21:47:29.911.
+	 Executed 1 test, with 0 failures (0 unexpected) in 6.508 (6.508) seconds
+Test Suite 'LDClipboardTests.xctest' passed at 2026-10-19 21:47:29.911.
+	 Executed 1 test, with 0 failures (0 unexpected) in 6.508 (6.508) seconds
+Test Suite 'Selected tests' passed at 2026-10-19 21:47:29.911.
+	 Executed 1 test, with 0 failures (0 unexpected) in 6.508 (6.509) seconds

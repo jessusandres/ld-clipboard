@@ -4,76 +4,157 @@ import AppKit
 
 @MainActor
 final class ClipboardAppModel: ObservableObject {
-    let history: HistoryStore?
+    @Published private(set) var history: HistoryStore?
     let settings: ClipboardSettings
+    let applicationIdentityService = ApplicationIdentityService()
     let monitor = ClipboardMonitor()
-    private let hotKey = GlobalHotKeyManager()
+    private let hotKey: QuickPasteShortcutRegistering
+    private let shortcutController: ShortcutConfigurationController
     private let quickPastePanel = QuickPastePanelCoordinator()
-    private let statusBarController = StatusBarController()
+    private lazy var statusBarController = StatusBarController()
     private let windowCoordinator = ApplicationWindowCoordinator()
+    private let now: () -> Date
+    private var capturePauseCoordinator: CapturePauseCoordinator?
+    private var startupTask: Task<Void, Never>?
+    private var memoryPressureSource: DispatchSourceMemoryPressure?
+    private var lifecycleObservers: [NSObjectProtocol] = []
     @Published private(set) var startupError: String?
     @Published private(set) var shortcutError: String?
 
-    init() {
-        settings = ClipboardSettings()
-        LoginItemService.migrateLegacyRegistrationIfNeeded()
-        do {
-            var configuration = HistoryStorageConfiguration.production
-            configuration.maximumEntryCount = settings.maximumEntryCount
-            configuration.maximumStorageBytes = settings.maximumStorageMegabytes * 1024 * 1024
-            history = try HistoryStore(configuration: configuration)
-        } catch {
-            history = nil
-            startupError = error.localizedDescription
-        }
+    init(
+        settings: ClipboardSettings = ClipboardSettings(),
+        historyConfiguration: HistoryStorageConfiguration = .production,
+        systemIntegrationEnabled: Bool = true,
+        now: @escaping () -> Date = { .now },
+        pauseScheduler: CapturePauseScheduling = RunLoopCapturePauseScheduler(),
+        shortcutRegistrar: QuickPasteShortcutRegistering = GlobalHotKeyManager()
+    ) {
+        self.now = now
+        self.settings = settings
+        hotKey = shortcutRegistrar
+        shortcutController = ShortcutConfigurationController(settings: settings, registrar: shortcutRegistrar)
+        if systemIntegrationEnabled { LoginItemService.migrateLegacyRegistrationIfNeeded() }
         hotKey.onPressed = { [weak self] in
             self?.showQuickPastePanel()
         }
-        if settings.isCaptureEnabled {
-            startMonitoring()
+        capturePauseCoordinator = CapturePauseCoordinator(
+            settings: settings,
+            now: now,
+            scheduler: pauseScheduler
+        ) { [weak self] shouldMonitor in
+            if shouldMonitor && systemIntegrationEnabled {
+                self?.startMonitoring()
+            } else {
+                self?.monitor.stop()
+            }
         }
-        registerShortcutIfNeeded()
-        configureStatusBar()
+        let pressure = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        pressure.setEventHandler {
+            Task {
+                await ClipboardTextService.shared.purgeCache()
+                await ThumbnailCache.shared.purge()
+            }
+        }
+        pressure.resume()
+        memoryPressureSource = pressure
+        if systemIntegrationEnabled {
+            observeCaptureLifecycle()
+            reconcileCaptureState()
+            registerShortcutIfNeeded()
+        }
+        startupTask = Task {
+            do {
+                var configuration = historyConfiguration
+                configuration.maximumEntryCount = settings.maximumEntryCount
+                configuration.maximumStorageBytes = settings.maximumStorageMegabytes * 1024 * 1024
+                history = try await HistoryStore(configuration: configuration)
+            } catch {
+                history = nil
+                startupError = error.localizedDescription
+            }
+            if systemIntegrationEnabled {
+                reconcileCaptureState()
+                configureStatusBar()
+            }
+        }
+    }
+
+    func waitUntilReady() async { await startupTask?.value }
+
+    func prepareForTermination() async {
+        await startupTask?.value
+        monitor.stop()
+        await monitor.waitUntilIdle()
+        await history?.flush()
     }
 
     func startMonitoring() {
-        guard let history else { return }
+        guard let history, settings.shouldCapture(from: nil), !monitor.isRunning else { return }
         monitor.start(shouldCapture: { [weak self] source in
-            self?.settings.shouldCapture(from: source) ?? false
+            guard let self else { return false }
+            if let pausedUntil = self.settings.capturePausedUntil, pausedUntil <= self.now() {
+                self.reconcileCaptureState()
+                return false
+            }
+            return self.settings.shouldCapture(from: source)
         }) { [weak self] captures, source in
             guard let self else { return }
-            for capture in captures {
-                do {
-                    try history.record(capture, source: source)
-                } catch {
-                    self.startupError = error.localizedDescription
-                }
+            do {
+                try await history.recordSnapshots(captures, source: source, capturedAt: self.now())
+            } catch {
+                self.startupError = error.localizedDescription
             }
         }
     }
 
     func updateCaptureState() {
-        if settings.isCaptureEnabled {
-            startMonitoring()
-        } else {
-            monitor.stop()
-        }
+        reconcileCaptureState()
+    }
+
+    func pauseCapture(for duration: TimeInterval) {
+        capturePauseCoordinator?.pause(for: duration)
+    }
+
+    func resumeCaptureNow() {
+        capturePauseCoordinator?.resumeNow()
+    }
+
+    func reconcileCaptureState(now overrideNow: Date? = nil) {
+        capturePauseCoordinator?.reconcile(now: overrideNow)
     }
 
     func updateHistoryLimits() {
-        do {
-            try history?.updateLimits(
-                entryCount: settings.maximumEntryCount,
-                storageBytes: settings.maximumStorageMegabytes * 1024 * 1024
-            )
-        } catch {
-            startupError = error.localizedDescription
+        Task {
+            do {
+                try await history?.updateLimits(
+                    entryCount: settings.maximumEntryCount,
+                    storageBytes: settings.maximumStorageMegabytes * 1024 * 1024
+                )
+            } catch {
+                startupError = error.localizedDescription
+            }
         }
     }
 
     func updateShortcutState() {
-        hotKey.unregister()
-        registerShortcutIfNeeded()
+        shortcutController.reconcile()
+        shortcutError = shortcutController.errorMessage
+    }
+
+    @discardableResult
+    func saveShortcutConfiguration(_ configuration: ShortcutConfiguration) -> String? {
+        let error = shortcutController.save(configuration)
+        shortcutError = shortcutController.errorMessage
+        return error
+    }
+
+    func beginShortcutRecording() {
+        shortcutController.suspendForRecording()
+    }
+
+    func endShortcutRecording() {
+        shortcutController.resumeAfterRecording()
+        shortcutError = shortcutController.errorMessage
     }
 
     func requestAutomaticPastePermission() {
@@ -96,9 +177,10 @@ final class ClipboardAppModel: ObservableObject {
             settings: settings,
             destination: destination,
             colorScheme: settings.appearance.colorScheme,
-            onUse: { [weak self] entry in
-                self?.use(entry, destination: destination) ?? .failed("Could not prepare the content.")
+            onUse: { [weak self] entry, mode in
+                await self?.use(entry, mode: mode, destination: destination) ?? .failed("Could not prepare the content.")
             },
+            onOwnClipboardWrite: { [weak self] changeCount in self?.monitor.ignoreChangeCount(changeCount) },
             onRequestPermission: { [weak self] in
                 self?.requestAutomaticPastePermission()
             }
@@ -112,9 +194,10 @@ final class ClipboardAppModel: ObservableObject {
         windowCoordinator.showHistory(
             history: history,
             settings: settings,
-            onUse: { [weak self] entry in
-                self?.use(entry, destination: destination) ?? .failed("Could not prepare the content.")
-            }
+            onUse: { [weak self] entry, mode in
+                await self?.use(entry, mode: mode, destination: destination) ?? .failed("Could not prepare the content.")
+            },
+            onOwnClipboardWrite: { [weak self] changeCount in self?.monitor.ignoreChangeCount(changeCount) }
         )
     }
 
@@ -129,6 +212,8 @@ final class ClipboardAppModel: ObservableObject {
             history: history,
             monitor: monitor,
             settings: settings,
+            onPauseCapture: { [weak self] duration in self?.pauseCapture(for: duration) },
+            onResumeCapture: { [weak self] in self?.resumeCaptureNow() },
             onOpenHistory: { [weak self] in
                 self?.statusBarController.closePopover()
                 self?.showHistoryWindow()
@@ -141,20 +226,50 @@ final class ClipboardAppModel: ObservableObject {
     }
 
     private func registerShortcutIfNeeded() {
-        guard settings.isShortcutEnabled else { return }
-        do {
-            try hotKey.register()
-            shortcutError = nil
-        } catch {
-            shortcutError = error.localizedDescription
-        }
+        shortcutController.reconcile()
+        shortcutError = shortcutController.errorMessage
     }
 
-    private func use(_ entry: ClipboardEntry, destination: NSRunningApplication?) -> QuickPasteFeedback {
+    private func use(
+        _ entry: ClipboardEntry,
+        mode: PasteMode,
+        destination: NSRunningApplication?
+    ) async -> QuickPasteFeedback {
         guard let history else { return .failed("History is unavailable.") }
+        var plainText: String?
+        if mode == .plainText {
+            if let cached = await ClipboardTextService.shared.cachedText(for: entry) {
+                plainText = cached
+            } else {
+                let document: ClipboardSearchDocument
+                do {
+                    document = try await history.snapshotTextDocument(for: entry)
+                } catch {
+                    return .failed("Could not prepare plain text: \(error.localizedDescription)")
+                }
+                switch await ClipboardTextService.shared.extractText(for: entry, payloads: document.payloads) {
+                case let .text(text):
+                    plainText = text
+                case .cancelled:
+                    return .failed("Text preparation was cancelled.")
+                case .notText:
+                    return .failed(ClipboardPasteError.notTextContent.localizedDescription)
+                case let .unavailable(message):
+                    return .failed("Could not prepare plain text: \(message)")
+                }
+            }
+        }
+
+        let changeCount: Int
         do {
-            try ClipboardPasteboardService.write(entry, from: history)
-            try history.recordPaste(for: entry.id)
+            changeCount = try await ClipboardPasteboardService.write(
+                entry,
+                from: history,
+                mode: mode,
+                plainText: plainText
+            )
+            monitor.ignoreChangeCount(changeCount)
+            try await history.recordPaste(for: entry.id)
         } catch {
             return .failed(error.localizedDescription)
         }
@@ -187,5 +302,30 @@ final class ClipboardAppModel: ObservableObject {
             return nil
         }
         return destination
+    }
+
+    private func observeCaptureLifecycle() {
+        let wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.reconcileCaptureState() }
+        }
+        let activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.reconcileCaptureState() }
+        }
+        let clockObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("NSSystemClockDidChange"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.reconcileCaptureState() }
+        }
+        lifecycleObservers = [wakeObserver, activeObserver, clockObserver]
     }
 }
